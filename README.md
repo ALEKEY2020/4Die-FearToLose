@@ -21,4 +21,4 @@ El proyecto incluye adaptaciones básicas de accesibilidad para garantizar que l
 * **Área Visual:** Indicadores numéricos claros e interfaz amigable para personas con daltonismo.
 
 ---
-*Desarrollado por **David Ortega** para la materia de Proyecto de Videojuegos - Universidad Central del Ecuador (Semestre 2026-2027).*
+
