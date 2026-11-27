@@ -11,6 +11,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Project/Scenes/MenuLobby.unity
     guid: fe33509e0fdd3814dbdc3f79f75fe80d
+  - enabled: 1
+    path: Assets/_Project/Multiplayer/Generated/CoopPrototype.unity
+    guid: ddd3b1fefbf422b41963f74ec058d5a7
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
