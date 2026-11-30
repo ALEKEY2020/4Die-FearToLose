@@ -1,0 +1,209 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+using StarterAssets;
+
+[RequireComponent(typeof(CharacterController))]
+public class Laberinto3DController : MonoBehaviour
+{
+    [Header("Punto de Inicio")]
+    public Transform puntoSpawn;
+
+    [Header("Estado del Jugador")]
+    [System.NonSerialized]
+    public PlayerState state = new PlayerState();
+
+    [Header("Modelos 3D y Avatares (0=Alberto, 1=Judy, 2=Andrés)")]
+    public GameObject[] modelosPersonajes = new GameObject[3];
+    public Avatar[] avataresPersonajes = new Avatar[3];
+
+    [Header("Reglas y Castigo del Laberinto")]
+    public float levelTimeLimit = 25f;
+    public float impactDamage = 12f;           // Golpe seco al tocar pared de cristal
+    public float damagePerSecond = 15f;        // Daño continuo por segundo pegado
+    [Range(0.1f, 1f)]
+    public float crystalFrictionMultiplier = 0.45f;
+
+    [Header("Estado en Vivo")]
+    public float remainingTime;
+    public bool isTouchingCrystal = false;
+    public bool hasReachedGoal = false;
+
+    private CharacterController controller;
+    private ThirdPersonController thirdPerson;
+    private Animator animatorPrincipal;
+    private float originalMoveSpeed;
+    private float originalSprintSpeed;
+    private float crystalCooldown = 0f;
+    private bool isTransitioning = false;
+
+    void Awake()
+    {
+        controller = GetComponent<CharacterController>();
+        thirdPerson = GetComponent<ThirdPersonController>();
+        animatorPrincipal = GetComponent<Animator>();
+
+        if (thirdPerson != null)
+        {
+            originalMoveSpeed = thirdPerson.MoveSpeed;
+            originalSprintSpeed = thirdPerson.SprintSpeed;
+        }
+
+        // Activar modelo y Avatar en Awake para que el Animator arranque ya con el rig correcto
+        ActivarModeloSeleccionado();
+    }
+
+    void Start()
+    {
+        remainingTime = levelTimeLimit;
+
+        if (puntoSpawn != null)
+        {
+            controller.enabled = false;
+            transform.SetPositionAndRotation(puntoSpawn.position, puntoSpawn.rotation);
+            controller.enabled = true;
+        }
+    }
+
+    private void ActivarModeloSeleccionado()
+    {
+        int indice = (GameSessionManager.Instance != null)
+            ? GameSessionManager.Instance.personajeSeleccionadoIndex
+            : PlayerPrefs.GetInt("PersonajeSeleccionado", 2);
+
+        indice = Mathf.Clamp(indice, 0, modelosPersonajes.Length - 1);
+
+        // Respaldo: si el personaje elegido aún tiene su casilla vacía (None), busca el primero disponible para no quedar invisible
+        if (modelosPersonajes[indice] == null)
+        {
+            for (int i = 0; i < modelosPersonajes.Length; i++)
+            {
+                if (modelosPersonajes[i] != null)
+                {
+                    indice = i;
+                    break;
+                }
+            }
+        }
+
+        for (int i = 0; i < modelosPersonajes.Length; i++)
+        {
+            if (modelosPersonajes[i] != null)
+                modelosPersonajes[i].SetActive(i == indice);
+        }
+
+        if (animatorPrincipal != null && avataresPersonajes != null && indice < avataresPersonajes.Length)
+        {
+            if (avataresPersonajes[indice] != null)
+            {
+                animatorPrincipal.avatar = avataresPersonajes[indice];
+                animatorPrincipal.Rebind();
+            }
+        }
+    }
+
+    void Update()
+    {
+        if (state.isEliminated || hasReachedGoal)
+        {
+            if (thirdPerson != null)
+            {
+                thirdPerson.MoveSpeed = 0f;
+                thirdPerson.SprintSpeed = 0f;
+            }
+            return;
+        }
+
+        // Cuenta regresiva del laberinto
+        remainingTime -= Time.deltaTime;
+        if (remainingTime <= 0f)
+        {
+            remainingTime = 0f;
+            state.TakeDamage(state.currentHP);
+            Debug.Log("<color=red>¡TIEMPO AGOTADO EN EL LABERINTO 3D!</color>");
+            ProgramarTransicion(nameof(VolverAlMenuPorDerrota), 2f);
+            return;
+        }
+
+        // Teclas rápidas de prueba (1 = Necrosis, 2 = Reiniciar)
+        if (Keyboard.current != null)
+        {
+            if (Keyboard.current.digit1Key.wasPressedThisFrame)
+                state.hasLegNecrosis = !state.hasLegNecrosis;
+
+            if (Keyboard.current.digit2Key.wasPressedThisFrame)
+                UnityEngine.SceneManagement.SceneManager.LoadScene(
+                    UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
+        }
+
+        // Penalización de velocidad por necrosis o contacto con cristal
+        if (thirdPerson != null)
+        {
+            float factor = 1f;
+            if (state.hasLegNecrosis) factor *= 0.75f;
+            if (isTouchingCrystal) factor *= crystalFrictionMultiplier;
+
+            thirdPerson.MoveSpeed = originalMoveSpeed * factor;
+            thirdPerson.SprintSpeed = originalSprintSpeed * factor;
+        }
+
+        // Daño continuo mientras sigue pegado a una pared de cristal
+        if (crystalCooldown > 0f)
+        {
+            crystalCooldown -= Time.deltaTime;
+            ApplyCrystalDamage(damagePerSecond * Time.deltaTime);
+        }
+        else
+        {
+            isTouchingCrystal = false;
+        }
+    }
+
+    private void OnControllerColliderHit(ControllerColliderHit hit)
+    {
+        if (hit.gameObject.CompareTag("CristalPeligro") && !state.isEliminated && !hasReachedGoal)
+        {
+            if (!isTouchingCrystal)
+                ApplyCrystalDamage(impactDamage);
+
+            isTouchingCrystal = true;
+            crystalCooldown = 0.15f;
+        }
+    }
+
+    private void OnTriggerEnter(Collider other)
+    {
+        if (other.CompareTag("MetaLaberinto") && !state.isEliminated && !hasReachedGoal)
+        {
+            hasReachedGoal = true;
+            Debug.Log($"<color=green>¡META ALCANZADA! Tiempo: {remainingTime:F1}s | HP: {state.currentHP:F1}</color>");
+            ProgramarTransicion(nameof(AvanzarARuleta), 1.5f);
+        }
+    }
+
+    private void ApplyCrystalDamage(float amount)
+    {
+        state.TakeDamage(amount);
+        if (state.isEliminated)
+        {
+            Debug.Log("<color=red>¡ELIMINADO POR LOS CRISTALES!</color>");
+            ProgramarTransicion(nameof(VolverAlMenuPorDerrota), 2f);
+        }
+    }
+
+    private void ProgramarTransicion(string metodo, float delay)
+    {
+        if (isTransitioning) return;
+        isTransitioning = true;
+        Invoke(metodo, delay);
+    }
+
+    private void AvanzarARuleta()
+    {
+        GameEvents.SolicitarCambioEscena("RuletaCastigo_Proto");
+    }
+
+    private void VolverAlMenuPorDerrota()
+    {
+        GameEvents.SolicitarCambioEscena("MenuScene");
+    }
+}
