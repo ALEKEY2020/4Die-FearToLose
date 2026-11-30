@@ -35,12 +35,22 @@ public class Laberinto3DController : MonoBehaviour
     private float originalSprintSpeed;
     private float crystalCooldown = 0f;
     private bool isTransitioning = false;
+    private bool muerteReproducida = false;
+    private StarterAssetsInputs inputs;
+    private PlayerInput playerInput;
+
+    private static readonly int AnimDie = Animator.StringToHash("Die");
 
     void Awake()
     {
         controller = GetComponent<CharacterController>();
         thirdPerson = GetComponent<ThirdPersonController>();
         animatorPrincipal = GetComponent<Animator>();
+        inputs = GetComponent<StarterAssetsInputs>();
+        playerInput = GetComponent<PlayerInput>();
+
+        // Cursor oculto y bloqueado al centro para mover la cámara (ESC lo libera, clic lo bloquea).
+        if (GetComponent<ControlCursorJuego>() == null) gameObject.AddComponent<ControlCursorJuego>();
 
         if (thirdPerson != null)
         {
@@ -103,6 +113,9 @@ public class Laberinto3DController : MonoBehaviour
 
     void Update()
     {
+        if (state.isEliminated && !muerteReproducida)
+            ReproducirMuerte();
+
         if (state.isEliminated || hasReachedGoal)
         {
             if (thirdPerson != null)
@@ -119,6 +132,7 @@ public class Laberinto3DController : MonoBehaviour
         {
             remainingTime = 0f;
             state.TakeDamage(state.currentHP);
+            ReproducirMuerte();
             Debug.Log("<color=red>¡TIEMPO AGOTADO EN EL LABERINTO 3D!</color>");
             ProgramarTransicion(nameof(VolverAlMenuPorDerrota), 2f);
             return;
@@ -185,9 +199,39 @@ public class Laberinto3DController : MonoBehaviour
         state.TakeDamage(amount);
         if (state.isEliminated)
         {
+            ReproducirMuerte();
             Debug.Log("<color=red>¡ELIMINADO POR LOS CRISTALES!</color>");
             ProgramarTransicion(nameof(VolverAlMenuPorDerrota), 2f);
         }
+    }
+
+    private void ReproducirMuerte()
+    {
+        if (muerteReproducida) return;
+        muerteReproducida = true;
+
+        // Cortar el input para que el cuerpo no gire ni salte mientras cae (la gravedad sigue activa).
+        if (playerInput != null) playerInput.enabled = false;
+        if (inputs != null)
+        {
+            inputs.move = Vector2.zero;
+            inputs.look = Vector2.zero;
+            inputs.jump = false;
+            inputs.sprint = false;
+        }
+
+        if (animatorPrincipal != null && TieneParametro(animatorPrincipal, AnimDie))
+            animatorPrincipal.SetTrigger(AnimDie);
+        else
+            Debug.LogWarning("[4Die] El Animator del jugador no tiene el trigger 'Die'. Revisa 4Die > Animaciones > Revisar animacion de muerte ahora.");
+    }
+
+    private static bool TieneParametro(Animator animator, int hash)
+    {
+        if (animator.runtimeAnimatorController == null) return false;
+        foreach (AnimatorControllerParameter p in animator.parameters)
+            if (p.nameHash == hash) return true;
+        return false;
     }
 
     private void ProgramarTransicion(string metodo, float delay)

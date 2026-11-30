@@ -30,6 +30,7 @@ namespace FourDie.Multiplayer.Editor
             prefabSource.AddComponent<NetworkTransform>(); // Autoridad del servidor: mueve CoopPlayer en host.
             prefabSource.AddComponent<CoopPlayer>();
             prefabSource.transform.position = new Vector3(0f, 1f, 0f);
+            AgregarModeloHumanoide(prefabSource);
             string prefabPath = Root + "/Generated/CoopPlayer_Network.prefab";
             GameObject playerPrefab = PrefabUtility.SaveAsPrefabAsset(prefabSource, prefabPath);
             Object.DestroyImmediate(prefabSource);
@@ -76,6 +77,35 @@ namespace FourDie.Multiplayer.Editor
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(path, true) };
             AssetDatabase.SaveAssets();
             EditorUtility.DisplayDialog("4Die", "Escena generada en " + path + ".\nEsta copia está aislada de MenuScene y MenuLobby.", "OK");
+        }
+
+        // Modelo humanoide con el Animator del jugador (incluye el estado Die) para ver la muerte en red.
+        private const string ModeloCoop = "Assets/_Project/Personajes/personajeAndres.fbx";
+        private const string ControllerCoop = "Assets/_Project/Animations/JugadorLaberinto.controller";
+
+        internal static bool AgregarModeloHumanoide(GameObject capsula)
+        {
+            var modelo = AssetDatabase.LoadAssetAtPath<GameObject>(ModeloCoop);
+            var controller = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(ControllerCoop);
+            if (modelo == null || controller == null)
+            {
+                Debug.LogWarning("[4Die] Prototipo coop sin modelo humanoide: falta el modelo o JugadorLaberinto.controller.");
+                return false;
+            }
+
+            // Copia sin vínculo de prefab: funciona tanto en escena como dentro de LoadPrefabContents.
+            var instancia = Object.Instantiate(modelo, capsula.transform, false);
+            instancia.name = "Modelo";
+            instancia.transform.localPosition = new Vector3(0f, -1f, 0f); // Pies a la base de la cápsula.
+
+            var animator = instancia.GetComponent<Animator>();
+            if (animator == null) animator = instancia.AddComponent<Animator>();
+            animator.runtimeAnimatorController = controller;
+            animator.applyRootMotion = false;
+
+            var render = capsula.GetComponent<MeshRenderer>();
+            if (render != null) render.enabled = false;
+            return true;
         }
 
         private static GameObject Marker(string name, Vector3 position, Color color)
