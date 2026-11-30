@@ -38,9 +38,13 @@ public class CondenaElectricaController : MonoBehaviour
     private readonly Key[] possibleKeys = { Key.Q, Key.W, Key.E, Key.R, Key.A, Key.S, Key.D, Key.F };
     private Key currentTargetKey;
     private float currentQteTimer;
+    private float startingHP = -1f;
+    private bool isTransitioning = false;
 
     void Start()
     {
+        startingHP = state.currentHP;
+
         if (qteTimerSlider != null)
         {
             qteTimerSlider.minValue = 0f;
@@ -141,6 +145,11 @@ public class CondenaElectricaController : MonoBehaviour
             }
             SetPlayerColor(Color.green);
             Debug.Log("<color=green>¡SOBREVIVISTE A LA CONDENA ELÉCTRICA!</color>");
+
+            if (GameSessionManager.Instance != null)
+                GameSessionManager.Instance.RegistrarVictoriaYGuardar();
+
+            ProgramarRegresoMenu(2.5f);
             return;
         }
 
@@ -156,7 +165,7 @@ public class CondenaElectricaController : MonoBehaviour
 
         if (currentErrors >= maxAllowedErrors)
         {
-            state.TakeDamage(100f);
+            state.TakeDamage(state.currentHP);
             if (keyPromptText != null)
             {
                 keyPromptText.text = "KO";
@@ -164,6 +173,7 @@ public class CondenaElectricaController : MonoBehaviour
             }
             SetPlayerColor(Color.yellow);
             Debug.Log("<color=red>¡ELECTROCUTADO! Límite de errores alcanzado.</color>");
+            ProgramarRegresoMenu(2.5f);
             return;
         }
 
@@ -172,13 +182,15 @@ public class CondenaElectricaController : MonoBehaviour
 
     private void RecalculateWaterAndHealth()
     {
+        if (startingHP < 0f) startingHP = state.currentHP;
+
         float errorRatio = Mathf.Clamp01((float)currentErrors / maxAllowedErrors);
         waterLevel = errorRatio * 10f;
-        state.currentHP = Mathf.Max(0f, (1f - errorRatio) * 100f);
+        state.currentHP = Mathf.Max(0f, (1f - errorRatio) * startingHP);
 
         if (currentErrors >= maxAllowedErrors && !state.isEliminated)
         {
-            state.TakeDamage(100f);
+            state.TakeDamage(state.currentHP);
             SetPlayerColor(Color.yellow);
         }
 
@@ -206,5 +218,17 @@ public class CondenaElectricaController : MonoBehaviour
         Vector3 pos = waterTransform.localPosition;
         pos.y = waterBasePosY + (newScaleY - waterMinScaleY) * 0.5f;
         waterTransform.localPosition = pos;
+    }
+
+    private void ProgramarRegresoMenu(float delay)
+    {
+        if (isTransitioning) return;
+        isTransitioning = true;
+        Invoke(nameof(FinalizarYVolverAlMenu), delay);
+    }
+
+    private void FinalizarYVolverAlMenu()
+    {
+        GameEvents.SolicitarCambioEscena("MenuScene");
     }
 }

@@ -28,6 +28,7 @@ public class LaberintoCursorController : MonoBehaviour
     private SpriteRenderer spriteRenderer;
     private Vector2 moveInput;
     private Color originalColor;
+    private bool isTransitioning = false;
 
     void Awake()
     {
@@ -58,6 +59,7 @@ public class LaberintoCursorController : MonoBehaviour
             state.TakeDamage(state.currentHP);
             if (spriteRenderer != null) spriteRenderer.color = Color.black;
             Debug.Log("<color=red>¡TIEMPO AGOTADO EN EL LABERINTO!</color>");
+            ProgramarTransicion(nameof(VolverAlMenuPorDerrota), 2f);
             return;
         }
 
@@ -124,6 +126,7 @@ public class LaberintoCursorController : MonoBehaviour
         {
             Debug.Log("<color=red>¡ELIMINADO POR LOS CRISTALES!</color>");
             if (spriteRenderer != null) spriteRenderer.color = Color.black;
+            ProgramarTransicion(nameof(VolverAlMenuPorDerrota), 2f);
         }
     }
 
@@ -159,12 +162,30 @@ public class LaberintoCursorController : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D other)
     {
-        if (other.CompareTag("MetaLaberinto") && !state.isEliminated)
+        if (other.CompareTag("MetaLaberinto") && !state.isEliminated && !hasReachedGoal)
         {
             hasReachedGoal = true;
             rb.linearVelocity = Vector2.zero;
             if (spriteRenderer != null) spriteRenderer.color = Color.green;
             Debug.Log($"<color=green>¡META ALCANZADA! Tiempo: {remainingTime:F1}s | HP: {state.currentHP:F1}</color>");
+            ProgramarTransicion(nameof(AvanzarARuleta), 1.5f);
         }
+    }
+
+    private void ProgramarTransicion(string metodo, float delay)
+    {
+        if (isTransitioning) return;
+        isTransitioning = true;
+        Invoke(metodo, delay);
+    }
+
+    private void AvanzarARuleta()
+    {
+        GameEvents.SolicitarCambioEscena("RuletaCastigo_Proto");
+    }
+
+    private void VolverAlMenuPorDerrota()
+    {
+        GameEvents.SolicitarCambioEscena("MenuScene");
     }
 }
