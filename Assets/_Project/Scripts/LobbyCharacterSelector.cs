@@ -16,7 +16,13 @@ public class LobbyCharacterSelector : MonoBehaviour
     private void Start()
     {
         if (GameSessionManager.Instance != null)
+        {
             indiceActual = GameSessionManager.Instance.personajeSeleccionadoIndex;
+        }
+        else
+        {
+            indiceActual = PlayerPrefs.GetInt("PersonajeSeleccionado", 2);
+        }
 
         ConfigurarCollidersDeClic();
         AplicarSeleccion(indiceActual);
@@ -28,7 +34,6 @@ public class LobbyCharacterSelector : MonoBehaviour
         {
             if (personajes3D[i] == null) continue;
 
-            // Si el objeto o sus hijos no tienen ningún Collider activo, añadimos uno ajustado al cuerpo
             Collider col = personajes3D[i].GetComponentInChildren<Collider>();
             if (col == null)
             {
@@ -67,7 +72,12 @@ public class LobbyCharacterSelector : MonoBehaviour
         AplicarSeleccion(indiceActual);
 
         if (GameSessionManager.Instance != null)
+        {
             GameSessionManager.Instance.SeleccionarPersonaje(indiceActual);
+        }
+
+        PlayerPrefs.SetInt("PersonajeSeleccionado", indiceActual);
+        PlayerPrefs.Save();
     }
 
     private void AplicarSeleccion(int indice)
@@ -75,11 +85,12 @@ public class LobbyCharacterSelector : MonoBehaviour
         for (int i = 0; i < personajes3D.Length; i++)
         {
             if (personajes3D[i] == null) continue;
-            // El elegido crece un poco y da un ligero paso al frente
             personajes3D[i].transform.localScale = (i == indice) ? Vector3.one * 1.10f : Vector3.one * 0.95f;
         }
 
         if (textoSeleccion != null)
+        {
             textoSeleccion.text = $"SALA DE CONTENCION - ELEGIDO: {nombres[indice]}";
+        }
     }
 }

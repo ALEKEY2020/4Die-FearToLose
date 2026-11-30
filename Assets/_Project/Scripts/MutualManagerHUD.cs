@@ -7,6 +7,7 @@ public class MutualManager : MonoBehaviour
 {
     [Header("Referencias de Escena (Se auto-detectan si quedan vacías)")]
     public LaberintoCursorController laberintoPlayer;
+    public Laberinto3DController laberinto3DPlayer;
     public CondenaElectricaController condenaPlayer;
     public RuletaCastigoController ruletaPlayer;
 
@@ -34,6 +35,7 @@ public class MutualManager : MonoBehaviour
     {
         // Auto-detectar los controladores si no están arrastrados en el Inspector
         if (laberintoPlayer == null) laberintoPlayer = FindAnyObjectByType<LaberintoCursorController>();
+        if (laberinto3DPlayer == null) laberinto3DPlayer = FindAnyObjectByType<Laberinto3DController>();
         if (condenaPlayer == null) condenaPlayer = FindAnyObjectByType<CondenaElectricaController>();
         if (ruletaPlayer == null) ruletaPlayer = FindAnyObjectByType<RuletaCastigoController>();
 
@@ -43,6 +45,7 @@ public class MutualManager : MonoBehaviour
             PlayerState estadoPersistenteP1 = GameSessionManager.Instance.GetJugadorLocal();
 
             if (laberintoPlayer != null) laberintoPlayer.state = estadoPersistenteP1;
+            if (laberinto3DPlayer != null) laberinto3DPlayer.state = estadoPersistenteP1;
             if (condenaPlayer != null) condenaPlayer.state = estadoPersistenteP1;
             if (ruletaPlayer != null) ruletaPlayer.state = estadoPersistenteP1;
         }
@@ -50,6 +53,7 @@ public class MutualManager : MonoBehaviour
         {
             PlayerState activeLocalState = null;
             if (laberintoPlayer != null) activeLocalState = laberintoPlayer.state;
+            else if (laberinto3DPlayer != null) activeLocalState = laberinto3DPlayer.state;
             else if (condenaPlayer != null) activeLocalState = condenaPlayer.state;
             else if (ruletaPlayer != null) activeLocalState = ruletaPlayer.state;
 
@@ -97,6 +101,8 @@ public class MutualManager : MonoBehaviour
         {
             if (laberintoPlayer != null && laberintoPlayer.state != allPlayers[0])
                 laberintoPlayer.state = allPlayers[0];
+            else if (laberinto3DPlayer != null && laberinto3DPlayer.state != allPlayers[0])
+                laberinto3DPlayer.state = allPlayers[0];
             else if (condenaPlayer != null && condenaPlayer.state != allPlayers[0])
                 condenaPlayer.state = allPlayers[0];
             else if (ruletaPlayer != null && ruletaPlayer.state != allPlayers[0])
@@ -109,6 +115,11 @@ public class MutualManager : MonoBehaviour
             {
                 timerText.text = $"TIEMPO: {laberintoPlayer.remainingTime:F1}s";
                 timerText.color = laberintoPlayer.remainingTime <= 5f ? Color.red : new Color(0.82f, 0.82f, 0.82f);
+            }
+            else if (laberinto3DPlayer != null)
+            {
+                timerText.text = $"TIEMPO: {laberinto3DPlayer.remainingTime:F1}s";
+                timerText.color = laberinto3DPlayer.remainingTime <= 5f ? Color.red : new Color(0.82f, 0.82f, 0.82f);
             }
             else if (condenaPlayer != null)
             {
@@ -123,6 +134,7 @@ public class MutualManager : MonoBehaviour
         }
 
         bool isLocalWon = (laberintoPlayer != null && laberintoPlayer.hasReachedGoal) ||
+                          (laberinto3DPlayer != null && laberinto3DPlayer.hasReachedGoal) ||
                           (condenaPlayer != null && condenaPlayer.hasSurvived);
 
         bool isLocalEliminated = allPlayers.Count > 0 && allPlayers[0].isEliminated;
