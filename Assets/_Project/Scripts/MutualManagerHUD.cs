@@ -5,7 +5,7 @@ using TMPro;
 
 public class MutualManager : MonoBehaviour
 {
-    [Header("Referencias de Escena (Conecta solo la activa)")]
+    [Header("Referencias de Escena (Se auto-detectan si quedan vacías)")]
     public LaberintoCursorController laberintoPlayer;
     public CondenaElectricaController condenaPlayer;
     public RuletaCastigoController ruletaPlayer;
@@ -32,28 +32,53 @@ public class MutualManager : MonoBehaviour
 
     void Start()
     {
-        // Detectar cuál de los 3 controladores está activo en la escena actual
-        PlayerState activeLocalState = null;
+        // Auto-detectar los controladores si no están arrastrados en el Inspector
+        if (laberintoPlayer == null) laberintoPlayer = FindAnyObjectByType<LaberintoCursorController>();
+        if (condenaPlayer == null) condenaPlayer = FindAnyObjectByType<CondenaElectricaController>();
+        if (ruletaPlayer == null) ruletaPlayer = FindAnyObjectByType<RuletaCastigoController>();
 
-        if (laberintoPlayer != null) activeLocalState = laberintoPlayer.state;
-        else if (condenaPlayer != null) activeLocalState = condenaPlayer.state;
-        else if (ruletaPlayer != null) activeLocalState = ruletaPlayer.state;
-
-        if (activeLocalState != null)
+        if (GameSessionManager.Instance != null)
         {
+            allPlayers = GameSessionManager.Instance.jugadores;
+            PlayerState estadoPersistenteP1 = GameSessionManager.Instance.GetJugadorLocal();
+
+            if (laberintoPlayer != null) laberintoPlayer.state = estadoPersistenteP1;
+            if (condenaPlayer != null) condenaPlayer.state = estadoPersistenteP1;
+            if (ruletaPlayer != null) ruletaPlayer.state = estadoPersistenteP1;
+        }
+        else
+        {
+            PlayerState activeLocalState = null;
+            if (laberintoPlayer != null) activeLocalState = laberintoPlayer.state;
+            else if (condenaPlayer != null) activeLocalState = condenaPlayer.state;
+            else if (ruletaPlayer != null) activeLocalState = ruletaPlayer.state;
+
+            if (activeLocalState == null) activeLocalState = new PlayerState();
             activeLocalState.playerName = "P1 · TÚ (Andrés O.)";
+
             allPlayers.Add(activeLocalState);
+            allPlayers.Add(new PlayerState { playerName = "P2 · Alberto T.", currentHP = 100f });
+            allPlayers.Add(new PlayerState { playerName = "P3 · Judy S.", currentHP = 100f });
         }
 
-        // Registrar a los otros 3 competidores
-        allPlayers.Add(new PlayerState { playerName = "P2 · Alberto T.", currentHP = 100f });
-        allPlayers.Add(new PlayerState { playerName = "P3 · Judy S.", currentHP = 100f, hasLegNecrosis = true });
-        allPlayers.Add(new PlayerState { playerName = "P4 · Sujeto 04", currentHP = 85f, hasHandInjury = true });
+        foreach (Transform child in cardsContainer)
+        {
+            Destroy(child.gameObject);
+        }
+        cardUIs.Clear();
 
-        // Instanciar las 4 tarjetas en el panel derecho
-        foreach (var p in allPlayers)
+        for (int i = 0; i < allPlayers.Count; i++)
         {
             GameObject cardObj = Instantiate(playerCardPrefab, cardsContainer);
+
+            Image cardBg = cardObj.GetComponent<Image>();
+            if (cardBg != null)
+            {
+                cardBg.color = (i == 0)
+                    ? new Color(0.12f, 0.22f, 0.28f, 0.95f)
+                    : new Color(0.08f, 0.08f, 0.10f, 0.85f);
+            }
+
             CardUI ui = new CardUI
             {
                 nameHpText = cardObj.transform.Find("TxtNombreHP").GetComponent<TextMeshProUGUI>(),
@@ -67,7 +92,17 @@ public class MutualManager : MonoBehaviour
 
     void Update()
     {
-        // Actualizar reloj/estado superior si existe en la escena
+        // Mantener enlazada la referencia de memoria del jugador local
+        if (allPlayers.Count > 0)
+        {
+            if (laberintoPlayer != null && laberintoPlayer.state != allPlayers[0])
+                laberintoPlayer.state = allPlayers[0];
+            else if (condenaPlayer != null && condenaPlayer.state != allPlayers[0])
+                condenaPlayer.state = allPlayers[0];
+            else if (ruletaPlayer != null && ruletaPlayer.state != allPlayers[0])
+                ruletaPlayer.state = allPlayers[0];
+        }
+
         if (timerText != null)
         {
             if (laberintoPlayer != null)
@@ -87,15 +122,11 @@ public class MutualManager : MonoBehaviour
             }
         }
 
-        // Verificar si el jugador local ganó o fue eliminado
         bool isLocalWon = (laberintoPlayer != null && laberintoPlayer.hasReachedGoal) ||
                           (condenaPlayer != null && condenaPlayer.hasSurvived);
 
-        bool isLocalEliminated = (laberintoPlayer != null && laberintoPlayer.state.isEliminated) ||
-                                 (condenaPlayer != null && condenaPlayer.state.isEliminated) ||
-                                 (ruletaPlayer != null && ruletaPlayer.state.isEliminated);
+        bool isLocalEliminated = allPlayers.Count > 0 && allPlayers[0].isEliminated;
 
-        // Simular actividad de rivales (en la Ruleta no reciben daño continuo por tiempo)
         if (simulateRivals && ruletaPlayer == null && !isLocalWon && !isLocalEliminated)
         {
             rivalEventTimer += Time.deltaTime;
@@ -110,7 +141,6 @@ public class MutualManager : MonoBehaviour
             }
         }
 
-        // Refrescar visualmente las 4 tarjetas
         for (int i = 0; i < allPlayers.Count; i++)
         {
             PlayerState p = allPlayers[i];

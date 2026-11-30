@@ -3,19 +3,26 @@ using UnityEngine.SceneManagement;
 
 public class SceneController : MonoBehaviour
 {
-    // Método para cargar la escena del Lobby al hacer clic en Jugar
     public void LoadMenuLobby()
     {
         SceneManager.LoadScene("MenuLobby");
     }
 
-    // Método para volver al menú principal (por si lo necesitas en el lobby)
     public void LoadMainMenu()
     {
-        SceneManager.LoadScene("MainMenu");
+        SceneManager.LoadScene("MenuScene");
     }
 
-    // Método para cerrar el juego (útil para el botón Salir)
+    // Nuevo: Botón "Iniciar Partida" dentro de MenuLobby
+    public void StartLocalRun()
+    {
+        if (GameSessionManager.Instance != null)
+        {
+            GameSessionManager.Instance.ReiniciarPartida();
+        }
+        SceneManager.LoadScene("Nivel3_Laberinto_Proto");
+    }
+
     public void QuitGame()
     {
         Application.Quit();

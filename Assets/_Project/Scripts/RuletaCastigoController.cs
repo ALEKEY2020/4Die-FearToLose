@@ -59,13 +59,14 @@ public class RuletaCastigoController : MonoBehaviour
     };
 
     private bool isSpinning = false;
+    private bool outcomeResolved = false;
     private float spinTimer = 0f;
     private float startAngle = 0f;
     private float targetAngle = 0f;
 
     void Start()
     {
-        state.currentHP = 75f;
+        // Nota: Ya no sobrescribimos state.currentHP = 75f para conservar el HP real del jugador
 
         if (verdictPanel != null)
             verdictPanel.SetActive(false);
@@ -116,7 +117,7 @@ public class RuletaCastigoController : MonoBehaviour
     {
         if (Keyboard.current != null)
         {
-            if (Keyboard.current.spaceKey.wasPressedThisFrame && !isSpinning && !state.isEliminated)
+            if (Keyboard.current.spaceKey.wasPressedThisFrame && !isSpinning && !outcomeResolved && !state.isEliminated)
             {
                 StartSpin();
             }
@@ -151,14 +152,15 @@ public class RuletaCastigoController : MonoBehaviour
         if (t >= 1f)
         {
             isSpinning = false;
-            if (spinButton != null) spinButton.interactable = !state.isEliminated;
+            outcomeResolved = true;
+            if (spinButton != null) spinButton.interactable = false;
             ResolveWheelOutcome(currentAngle);
         }
     }
 
     public void StartSpin()
     {
-        if (isSpinning || state.isEliminated) return;
+        if (isSpinning || outcomeResolved || state.isEliminated) return;
 
         if (verdictPanel != null)
             verdictPanel.SetActive(false);
@@ -243,5 +245,11 @@ public class RuletaCastigoController : MonoBehaviour
         }
 
         Debug.Log($"[RULETA] {verdictTitles[index]} | HP: {state.currentHP}");
+        Invoke(nameof(AvanzarACondena), 3.5f);
+    }
+
+    private void AvanzarACondena()
+    {
+        GameEvents.SolicitarCambioEscena("Nivel5_Condena_Proto");
     }
 }

@@ -14,6 +14,15 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Project/Multiplayer/Generated/CoopPrototype.unity
     guid: ddd3b1fefbf422b41963f74ec058d5a7
+  - enabled: 1
+    path: Assets/_Project/Scenes/Nivel3_Laberinto_Proto.unity
+    guid: 9fc0d4010bbf28b4594072e72b8655ab
+  - enabled: 1
+    path: Assets/_Project/Scenes/RuletaCastigo_Proto.unity
+    guid: 39f81a6bb59e80448bda55f674e45125
+  - enabled: 1
+    path: Assets/_Project/Scenes/Nivel5_Condena_Proto.unity
+    guid: ead38cd52023c24458883d8cd2be6bc8
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
