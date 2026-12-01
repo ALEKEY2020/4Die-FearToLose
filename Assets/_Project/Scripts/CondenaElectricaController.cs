@@ -10,7 +10,7 @@ public class CondenaElectricaController : MonoBehaviour
 
     [Header("Referencias de la Cabina")]
     public Transform waterTransform;          // NivelAgua dentro de Cabina
-    public Renderer playerSprite;             // C醦sula o Sprite del jugador
+    public Renderer playerSprite;             // C谩psula o Sprite del jugador
     public float waterMinScaleY = 0.25f;
     public float waterMaxScaleY = 6.2f;
     public float waterBasePosY = -3.6f;
@@ -21,17 +21,17 @@ public class CondenaElectricaController : MonoBehaviour
     public Slider qteTimerSlider;             // BarraTiempoQTE
     public GameObject tunnelVisionOverlay;    // El objeto padre VisionTunelOverlay del Canvas
 
-    [Header("Reglas de Condena El閏trica")]
+    [Header("Reglas de Condena El茅ctrica")]
     public float qteWindowSeconds = 2.2f;
     public int targetQTEsToSurvive = 12;
     public int normalMaxErrors = 5;           // 5 errores permitidos sano
-    public int injuredMaxErrors = 3;          // 3 errores permitidos con Mutilaci髇 de Mano
+    public int injuredMaxErrors = 3;          // 3 errores permitidos con Mutilaci贸n de Mano
 
     [Header("Estado en Vivo")]
     public int currentErrors = 0;
     public int maxAllowedErrors = 5;
     [Range(0f, 10f)]
-    public float waterLevel = 0f;             // 0 a 10 (10 = electrocuci髇)
+    public float waterLevel = 0f;             // 0 a 10 (10 = electrocuci贸n)
     public int completedQTEs = 0;
     public bool hasSurvived = false;
 
@@ -63,22 +63,23 @@ public class CondenaElectricaController : MonoBehaviour
     {
         if (Keyboard.current == null) return;
 
-        // Tecla 1: Mutilaci髇 de Mano (baja errores permitidos de 5 a 3)
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        // Tecla 1: Mutilaci贸n de Mano (baja errores permitidos de 5 a 3)
         if (Keyboard.current.digit1Key.wasPressedThisFrame)
         {
             state.hasHandInjury = !state.hasHandInjury;
             UpdateMutilationRules();
             RecalculateWaterAndHealth();
-            Debug.Log($"[DEBUG] Mutilaci髇 de Mano: {state.hasHandInjury} | Errores: {currentErrors}/{maxAllowedErrors}");
+            Debug.Log($"[DEBUG] Mutilaci贸n de Mano: {state.hasHandInjury} | Errores: {currentErrors}/{maxAllowedErrors}");
         }
 
-        // Tecla 2: Trauma Ocular / Visi髇 de T鷑el (oscurece el 40% exterior)
+        // Tecla 2: Trauma Ocular / Visi贸n de T煤nel (oscurece el 40% exterior)
         if (Keyboard.current.digit2Key.wasPressedThisFrame)
         {
             state.hasTunnelVision = !state.hasTunnelVision;
             if (tunnelVisionOverlay != null)
                 tunnelVisionOverlay.SetActive(state.hasTunnelVision);
-            Debug.Log($"[DEBUG] Visi髇 de T鷑el: {state.hasTunnelVision}");
+            Debug.Log($"[DEBUG] Visi贸n de T煤nel: {state.hasTunnelVision}");
         }
 
         // Tecla 0: Reiniciar escena
@@ -87,6 +88,7 @@ public class CondenaElectricaController : MonoBehaviour
             UnityEngine.SceneManagement.SceneManager.LoadScene(
                 UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
         }
+#endif
 
         if (state.isEliminated || hasSurvived) return;
 
@@ -96,7 +98,7 @@ public class CondenaElectricaController : MonoBehaviour
 
         if (currentQteTimer <= 0f)
         {
-            RegisterQTEFailure("IEMPO AGOTADO!");
+            RegisterQTEFailure("隆TIEMPO AGOTADO!");
             return;
         }
 
@@ -110,7 +112,7 @@ public class CondenaElectricaController : MonoBehaviour
                 !Keyboard.current.digit2Key.wasPressedThisFrame &&
                 !Keyboard.current.digit0Key.wasPressedThisFrame)
             {
-                RegisterQTEFailure("ECLA INCORRECTA!");
+                RegisterQTEFailure("隆TECLA INCORRECTA!");
             }
         }
     }
@@ -144,7 +146,7 @@ public class CondenaElectricaController : MonoBehaviour
                 keyPromptText.color = Color.green;
             }
             SetPlayerColor(Color.green);
-            Debug.Log("<color=green>OBREVIVISTE A LA CONDENA EL蒀TRICA!</color>");
+            Debug.Log("<color=green>隆SOBREVIVISTE A LA CONDENA EL脡CTRICA!</color>");
 
             if (GameSessionManager.Instance != null)
                 GameSessionManager.Instance.RegistrarVictoriaYGuardar();
@@ -172,7 +174,7 @@ public class CondenaElectricaController : MonoBehaviour
                 keyPromptText.color = Color.red;
             }
             SetPlayerColor(Color.yellow);
-            Debug.Log("<color=red>LECTROCUTADO! L韒ite de errores alcanzado.</color>");
+            Debug.Log("<color=red>隆ELECTROCUTADO! L铆mite de errores alcanzado.</color>");
             ProgramarRegresoMenu(2.5f);
             return;
         }

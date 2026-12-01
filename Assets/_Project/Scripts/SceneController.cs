@@ -20,7 +20,7 @@ public class SceneController : MonoBehaviour
         {
             GameSessionManager.Instance.ReiniciarPartida();
         }
-        SceneManager.LoadScene("Nivel3_Laberinto_Proto");
+        SceneManager.LoadScene("Nivel3_3D");
     }
 
     public void QuitGame()

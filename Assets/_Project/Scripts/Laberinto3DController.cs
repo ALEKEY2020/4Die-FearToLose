@@ -12,16 +12,18 @@ public class Laberinto3DController : MonoBehaviour
     [System.NonSerialized]
     public PlayerState state = new PlayerState();
 
-    [Header("Modelos 3D y Avatares (0=Alberto, 1=Judy, 2=Andrés)")]
+    [Header("Modelos 3D y Avatares (0=Alberto, 1=Judy, 2=AndrÃ©s)")]
     public GameObject[] modelosPersonajes = new GameObject[3];
     public Avatar[] avataresPersonajes = new Avatar[3];
 
     [Header("Reglas y Castigo del Laberinto")]
     public float levelTimeLimit = 25f;
     public float impactDamage = 12f;           // Golpe seco al tocar pared de cristal
-    public float damagePerSecond = 15f;        // Daño continuo por segundo pegado
+    public float damagePerSecond = 15f;        // DaÃ±o continuo por segundo pegado
     [Range(0.1f, 1f)]
     public float crystalFrictionMultiplier = 0.45f;
+    [Tooltip("Radio del ruido que hace el golpe contra el cristal (lo oyen los enemigos).")]
+    public float radioRuidoImpacto = 9f;
 
     [Header("Estado en Vivo")]
     public float remainingTime;
@@ -49,7 +51,7 @@ public class Laberinto3DController : MonoBehaviour
         inputs = GetComponent<StarterAssetsInputs>();
         playerInput = GetComponent<PlayerInput>();
 
-        // Cursor oculto y bloqueado al centro para mover la cámara (ESC lo libera, clic lo bloquea).
+        // Cursor oculto y bloqueado al centro para mover la cÃ¡mara (ESC lo libera, clic lo bloquea).
         if (GetComponent<ControlCursorJuego>() == null) gameObject.AddComponent<ControlCursorJuego>();
 
         if (thirdPerson != null)
@@ -78,11 +80,11 @@ public class Laberinto3DController : MonoBehaviour
     {
         int indice = (GameSessionManager.Instance != null)
             ? GameSessionManager.Instance.personajeSeleccionadoIndex
-            : PlayerPrefs.GetInt("PersonajeSeleccionado", 2);
+            : GameSessionManager.LeerPersonajeGuardado();
 
         indice = Mathf.Clamp(indice, 0, modelosPersonajes.Length - 1);
 
-        // Respaldo: si el personaje elegido aún tiene su casilla vacía (None), busca el primero disponible para no quedar invisible
+        // Respaldo: si el personaje elegido aÃºn tiene su casilla vacÃ­a (None), busca el primero disponible para no quedar invisible
         if (modelosPersonajes[indice] == null)
         {
             for (int i = 0; i < modelosPersonajes.Length; i++)
@@ -133,12 +135,13 @@ public class Laberinto3DController : MonoBehaviour
             remainingTime = 0f;
             state.TakeDamage(state.currentHP);
             ReproducirMuerte();
-            Debug.Log("<color=red>¡TIEMPO AGOTADO EN EL LABERINTO 3D!</color>");
+            Debug.Log("<color=red>Â¡TIEMPO AGOTADO EN EL LABERINTO 3D!</color>");
             ProgramarTransicion(nameof(VolverAlMenuPorDerrota), 2f);
             return;
         }
 
-        // Teclas rápidas de prueba (1 = Necrosis, 2 = Reiniciar)
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        // Teclas rÃ¡pidas de prueba (1 = Necrosis, 2 = Reiniciar). Solo en Editor / Development Build.
         if (Keyboard.current != null)
         {
             if (Keyboard.current.digit1Key.wasPressedThisFrame)
@@ -148,8 +151,9 @@ public class Laberinto3DController : MonoBehaviour
                 UnityEngine.SceneManagement.SceneManager.LoadScene(
                     UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
         }
+#endif
 
-        // Penalización de velocidad por necrosis o contacto con cristal
+        // PenalizaciÃ³n de velocidad por necrosis o contacto con cristal
         if (thirdPerson != null)
         {
             float factor = 1f;
@@ -160,7 +164,7 @@ public class Laberinto3DController : MonoBehaviour
             thirdPerson.SprintSpeed = originalSprintSpeed * factor;
         }
 
-        // Daño continuo mientras sigue pegado a una pared de cristal
+        // DaÃ±o continuo mientras sigue pegado a una pared de cristal
         if (crystalCooldown > 0f)
         {
             crystalCooldown -= Time.deltaTime;
@@ -177,7 +181,11 @@ public class Laberinto3DController : MonoBehaviour
         if (hit.gameObject.CompareTag("CristalPeligro") && !state.isEliminated && !hasReachedGoal)
         {
             if (!isTouchingCrystal)
+            {
                 ApplyCrystalDamage(impactDamage);
+                // El golpe contra el cristal hace ruido: los enemigos cercanos vienen a investigar.
+                GameEvents.EmitirRuido(transform.position, radioRuidoImpacto);
+            }
 
             isTouchingCrystal = true;
             crystalCooldown = 0.15f;
@@ -189,18 +197,29 @@ public class Laberinto3DController : MonoBehaviour
         if (other.CompareTag("MetaLaberinto") && !state.isEliminated && !hasReachedGoal)
         {
             hasReachedGoal = true;
-            Debug.Log($"<color=green>¡META ALCANZADA! Tiempo: {remainingTime:F1}s | HP: {state.currentHP:F1}</color>");
+            Debug.Log($"<color=green>Â¡META ALCANZADA! Tiempo: {remainingTime:F1}s | HP: {state.currentHP:F1}</color>");
             ProgramarTransicion(nameof(AvanzarARuleta), 1.5f);
         }
     }
 
+    /// <summary>True mientras el jugador sigue jugando (ni eliminado ni a salvo en la meta).</summary>
+    public bool EstaActivo => !state.isEliminated && !hasReachedGoal;
+
     private void ApplyCrystalDamage(float amount)
     {
-        state.TakeDamage(amount);
+        RecibirDanio(amount, "LOS CRISTALES");
+    }
+
+    /// <summary>Punto Ãºnico de entrada de daÃ±o al jugador (cristales, enemigos...).</summary>
+    public void RecibirDanio(float cantidad, string fuente)
+    {
+        if (!EstaActivo) return;
+
+        state.TakeDamage(cantidad);
         if (state.isEliminated)
         {
             ReproducirMuerte();
-            Debug.Log("<color=red>¡ELIMINADO POR LOS CRISTALES!</color>");
+            Debug.Log($"<color=red>Â¡ELIMINADO POR {fuente}!</color>");
             ProgramarTransicion(nameof(VolverAlMenuPorDerrota), 2f);
         }
     }
