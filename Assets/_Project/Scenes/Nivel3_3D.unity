@@ -4028,7 +4028,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LinternaController
   luzLinterna: {fileID: 1826331316}
-  encendidaAlInicio: 1
+  encendidaAlInicio: 0
 --- !u!114 &280514823
 MonoBehaviour:
   m_ObjectHideFlags: 0
