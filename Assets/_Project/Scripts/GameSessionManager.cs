@@ -4,11 +4,38 @@ using System.IO;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
+/// <summary>
+/// Datos que se escriben en disco (4die_save.json).
+/// v2: además del progreso global guarda la partida en curso (estado completo de los jugadores y escena).
+/// </summary>
 [Serializable]
 public class ProgresoGuardado
 {
-    public int version = 1;
+    public const int VersionActual = 2;
+
+    public int version = VersionActual;
     public int partidasCompletadas;
+
+    [Header("Partida en curso (para 'Continuar')")]
+    public bool hayPartidaEnCurso;
+    public string escenaActual;
+    public int personajeIndex = GameSessionManager.PersonajePorDefecto;
+    public List<PlayerState> jugadores = new List<PlayerState>();
+    public string fechaGuardado;
+
+    [Header("Estado dentro del nivel (si hayPosicion = false se empieza en el spawn)")]
+    public bool hayPosicion;
+    public Vector3 posicion;
+    public float rotacionY;
+    public float tiempoRestante;
+}
+
+/// <summary>Datos que el nivel debe aplicar al cargarse tras pulsar "Continuar".</summary>
+public struct DatosRestauracion
+{
+    public Vector3 posicion;
+    public float rotacionY;
+    public float tiempoRestante;
 }
 
 public class GameSessionManager : MonoBehaviour
@@ -36,6 +63,10 @@ public class GameSessionManager : MonoBehaviour
     [Header("Estado Persistente de los 3 Jugadores")]
     public List<PlayerState> jugadores = new List<PlayerState>();
 
+    [Header("Guardado automático")]
+    [Tooltip("Al entrar a cualquiera de estas escenas se guarda la partida (punto de control).")]
+    public string[] escenasConGuardado = { "Nivel3_3D", "RuletaCastigo_Proto", "Nivel5_Condena_Proto" };
+
     private string RutaSave => Path.Combine(Application.persistentDataPath, "4die_save.json");
     private string RutaTemp => Path.Combine(Application.persistentDataPath, "4die_save.tmp");
 
@@ -61,12 +92,18 @@ public class GameSessionManager : MonoBehaviour
     private void OnEnable()
     {
         GameEvents.OnSolicitarCambioEscena += CambiarEscena;
+        GameEvents.OnJugadorEliminado += AlEliminarJugador;
+        SceneManager.sceneLoaded += AlCargarEscena;
     }
 
     private void OnDisable()
     {
         GameEvents.OnSolicitarCambioEscena -= CambiarEscena;
+        GameEvents.OnJugadorEliminado -= AlEliminarJugador;
+        SceneManager.sceneLoaded -= AlCargarEscena;
     }
+
+    // ------------------------------------------------------------------ Partida
 
     public void SeleccionarPersonaje(int indice)
     {
@@ -113,17 +150,123 @@ public class GameSessionManager : MonoBehaviour
         SceneManager.LoadScene(nombreEscena);
     }
 
+    // ------------------------------------------------------------------ Guardado automático (SAVE)
+
+    /// <summary>Punto de control: al entrar a un nivel se guarda el estado con el que se empieza.</summary>
+    private void AlCargarEscena(Scene escena, LoadSceneMode modo)
+    {
+        if (Array.IndexOf(escenasConGuardado, escena.name) < 0) return;
+
+        // Si venimos de "Continuar", el archivo ya tiene el estado correcto (con posición): no se pisa.
+        if (restauracionPendiente && escenaRestauracion == escena.name) return;
+
+        GuardarPartida(escena.name);
+    }
+
+    /// <summary>Punto de control al entrar a un nivel: se empezará desde el spawn.</summary>
+    public void GuardarPartida(string escena)
+    {
+        Guardar(escena, false, Vector3.zero, 0f, 0f);
+    }
+
+    /// <summary>Guardado dentro del nivel: incluye posición, rotación y tiempo restante (lo llama el nivel).</summary>
+    public void GuardarEstadoEnNivel(string escena, Vector3 posicion, float rotacionY, float tiempoRestante)
+    {
+        Guardar(escena, true, posicion, rotacionY, tiempoRestante);
+    }
+
+    private void Guardar(string escena, bool conPosicion, Vector3 posicion, float rotacionY, float tiempoRestante)
+    {
+        ProgresoGuardado prog = CargarProgreso();
+        prog.hayPartidaEnCurso = true;
+        prog.escenaActual = escena;
+        prog.personajeIndex = personajeSeleccionadoIndex;
+        prog.jugadores = ClonarJugadores(jugadores);
+        prog.fechaGuardado = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+        prog.hayPosicion = conPosicion;
+        prog.posicion = posicion;
+        prog.rotacionY = rotacionY;
+        prog.tiempoRestante = tiempoRestante;
+        EscribirProgreso(prog);
+
+        // El guardado periódico no se anuncia en consola para no llenarla de mensajes
+        if (!conPosicion)
+            Debug.Log($"[4Die] Partida guardada en '{escena}' (HP {GetJugadorLocal().currentHP:F0}).");
+        GameEvents.NotificarPartidaGuardada(escena);
+    }
+
+    // ------------------------------------------------------------------ Restauración al continuar
+
+    private bool restauracionPendiente;
+    private string escenaRestauracion;
+    private DatosRestauracion datosRestauracion;
+
+    /// <summary>
+    /// El nivel lo llama en su Start: si se acaba de continuar una partida en esta escena,
+    /// devuelve la posición y el tiempo guardados (una sola vez).
+    /// </summary>
+    public bool TomarRestauracion(string escena, out DatosRestauracion datos)
+    {
+        datos = datosRestauracion;
+        if (!restauracionPendiente || escenaRestauracion != escena) return false;
+        restauracionPendiente = false;
+        return true;
+    }
+
+    /// <summary>Al morir la partida termina: ya no se puede continuar.</summary>
+    private void AlEliminarJugador(string fuente)
+    {
+        ProgresoGuardado prog = CargarProgreso();
+        if (!prog.hayPartidaEnCurso) return;
+        prog.hayPartidaEnCurso = false;
+        EscribirProgreso(prog);
+    }
+
     public void RegistrarVictoriaYGuardar()
     {
         ProgresoGuardado prog = CargarProgreso();
         prog.partidasCompletadas++;
-        prog.version = 1;
+        prog.hayPartidaEnCurso = false; // Partida terminada con éxito
+        EscribirProgreso(prog);
+    }
 
-        string json = JsonUtility.ToJson(prog, true);
-        File.WriteAllText(RutaTemp, json);
+    // ------------------------------------------------------------------ Cargar (LOAD)
 
-        if (File.Exists(RutaSave)) File.Replace(RutaTemp, RutaSave, null);
-        else File.Move(RutaTemp, RutaSave);
+    public bool HayPartidaGuardada
+    {
+        get
+        {
+            ProgresoGuardado prog = CargarProgreso();
+            return prog.hayPartidaEnCurso && !string.IsNullOrEmpty(prog.escenaActual)
+                   && prog.jugadores != null && prog.jugadores.Count > 0;
+        }
+    }
+
+    /// <summary>Restaura vida, secuelas y personaje de la partida guardada y vuelve a su escena.</summary>
+    public bool ContinuarPartida()
+    {
+        if (!HayPartidaGuardada)
+        {
+            Debug.LogWarning("[4Die] No hay partida guardada para continuar.");
+            return false;
+        }
+
+        ProgresoGuardado prog = CargarProgreso();
+        personajeSeleccionadoIndex = Mathf.Clamp(prog.personajeIndex, 0, 2);
+        jugadores = ClonarJugadores(prog.jugadores);
+
+        restauracionPendiente = prog.hayPosicion;
+        escenaRestauracion = prog.escenaActual;
+        datosRestauracion = new DatosRestauracion
+        {
+            posicion = prog.posicion,
+            rotacionY = prog.rotacionY,
+            tiempoRestante = prog.tiempoRestante
+        };
+
+        Debug.Log($"[4Die] Continuando partida en '{prog.escenaActual}' (guardada {prog.fechaGuardado}).");
+        SceneManager.LoadScene(prog.escenaActual);
+        return true;
     }
 
     public ProgresoGuardado CargarProgreso()
@@ -132,7 +275,9 @@ public class GameSessionManager : MonoBehaviour
 
         try
         {
-            return JsonUtility.FromJson<ProgresoGuardado>(File.ReadAllText(RutaSave)) ?? new ProgresoGuardado();
+            ProgresoGuardado prog = JsonUtility.FromJson<ProgresoGuardado>(File.ReadAllText(RutaSave)) ?? new ProgresoGuardado();
+            if (prog.jugadores == null) prog.jugadores = new List<PlayerState>();
+            return prog; // Un archivo v1 se lee igual: los campos nuevos quedan con sus valores por defecto
         }
         catch (Exception e)
         {
@@ -140,5 +285,31 @@ public class GameSessionManager : MonoBehaviour
             Debug.LogWarning($"[4Die] No se pudo leer el guardado ({RutaSave}): {e.Message}. Se usa progreso nuevo.");
             return new ProgresoGuardado();
         }
+    }
+
+    /// <summary>Escritura atómica: primero a un .tmp y luego se reemplaza el archivo real.</summary>
+    private void EscribirProgreso(ProgresoGuardado prog)
+    {
+        prog.version = ProgresoGuardado.VersionActual;
+        try
+        {
+            File.WriteAllText(RutaTemp, JsonUtility.ToJson(prog, true));
+            if (File.Exists(RutaSave)) File.Replace(RutaTemp, RutaSave, null);
+            else File.Move(RutaTemp, RutaSave);
+        }
+        catch (Exception e)
+        {
+            Debug.LogError($"[4Die] No se pudo guardar la partida: {e.Message}");
+        }
+    }
+
+    /// <summary>Copia por valor para que el guardado no quede enlazado a los objetos vivos del juego.</summary>
+    private static List<PlayerState> ClonarJugadores(List<PlayerState> origen)
+    {
+        List<PlayerState> copia = new List<PlayerState>();
+        if (origen == null) return copia;
+        foreach (PlayerState p in origen)
+            copia.Add(JsonUtility.FromJson<PlayerState>(JsonUtility.ToJson(p)));
+        return copia;
     }
 }
