@@ -46,6 +46,21 @@ namespace StarterAssets
         [Tooltip("Time required to pass before entering the fall state. Useful for walking down stairs")]
         public float FallTimeout = 0.15f;
 
+        [Header("Salto mejorado (4Die)")]
+        [Tooltip("Coyote time: segundos en los que aún se puede saltar después de salir de un borde")]
+        public float CoyoteTime = 0.15f;
+
+        [Tooltip("Buffer de salto: si se pulsa saltar un poco antes de tocar el suelo, el salto se ejecuta al aterrizar")]
+        public float JumpBufferTime = 0.15f;
+
+        [Tooltip("Salto variable: al soltar el botón mientras sube, la velocidad vertical se multiplica por este valor")]
+        [Range(0.1f, 1f)]
+        public float JumpCutMultiplier = 0.5f;
+
+        [Tooltip("La caída es más pesada que la subida para que el salto se sienta preciso (1 = igual que la subida)")]
+        [Range(1f, 3f)]
+        public float FallGravityMultiplier = 1.5f;
+
         [Header("Player Grounded")]
         [Tooltip("If the character is grounded or not. Not part of the CharacterController built in grounded check")]
         public bool Grounded = true;
@@ -90,6 +105,16 @@ namespace StarterAssets
         // timeout deltatime
         private float _jumpTimeoutDelta;
         private float _fallTimeoutDelta;
+
+        // salto mejorado (4Die)
+        private float _coyoteTimer;
+        private float _jumpBufferTimer;
+        private bool _isJumping;
+        private bool _jumpCut;
+        private float _velocidadHorizontalPropia; // velocidad que produce el propio controlador (sin plataformas)
+#if ENABLE_INPUT_SYSTEM
+        private InputAction _jumpAction;
+#endif
 
         // animation IDs
         private int _animIDSpeed;
@@ -141,6 +166,7 @@ namespace StarterAssets
             _input = GetComponent<StarterAssetsInputs>();
 #if ENABLE_INPUT_SYSTEM
             _playerInput = GetComponent<PlayerInput>();
+            _jumpAction = _playerInput != null && _playerInput.actions != null ? _playerInput.actions.FindAction("Jump") : null;
 #else
 			Debug.LogError( "Starter Assets package is missing dependencies. Please use Tools/Starter Assets/Reinstall Dependencies to fix it");
 #endif
@@ -223,7 +249,9 @@ namespace StarterAssets
             if (_input.move == Vector2.zero) targetSpeed = 0.0f;
 
             // a reference to the players current horizontal velocity
-            float currentHorizontalSpeed = new Vector3(_controller.velocity.x, 0.0f, _controller.velocity.z).magnitude;
+            // 4Die: se usa solo la velocidad que produjo el propio controlador. _controller.velocity incluye
+            // los empujones externos (plataformas móviles) y hacía que el personaje caminara solo.
+            float currentHorizontalSpeed = _velocidadHorizontalPropia;
 
             float speedOffset = 0.1f;
             float inputMagnitude = _input.analogMovement ? _input.move.magnitude : 1f;
@@ -268,8 +296,14 @@ namespace StarterAssets
             Vector3 targetDirection = Quaternion.Euler(0.0f, _targetRotation, 0.0f) * Vector3.forward;
 
             // move the player
+            Vector3 posicionAntes = transform.position;
             _controller.Move(targetDirection.normalized * (_speed * Time.deltaTime) +
                              new Vector3(0.0f, _verticalVelocity, 0.0f) * Time.deltaTime);
+
+            // 4Die: velocidad horizontal real de este movimiento (si choca con una pared, baja sola)
+            Vector3 desplazamiento = transform.position - posicionAntes;
+            desplazamiento.y = 0.0f;
+            _velocidadHorizontalPropia = Time.deltaTime > 0.0f ? desplazamiento.magnitude / Time.deltaTime : 0.0f;
 
             // update animator if using character
             if (_hasAnimator)
@@ -281,8 +315,34 @@ namespace StarterAssets
 
         private void JumpAndGravity()
         {
+            // ---- Lectura del botón de salto (pulsación exacta del frame y si se mantiene pulsado)
+            bool jumpPressed;
+            bool jumpHeld;
+#if ENABLE_INPUT_SYSTEM
+            if (_jumpAction != null && _jumpAction.enabled)
+            {
+                jumpPressed = _jumpAction.WasPressedThisFrame();
+                jumpHeld = _jumpAction.IsPressed();
+            }
+            else
+#endif
+            {
+                jumpPressed = _input.jump;
+                jumpHeld = true; // sin acción no se sabe si se suelta: salto completo
+            }
+            _input.jump = false;
+
+            // ---- Temporizadores: buffer de salto, coyote time y espera entre saltos
+            if (jumpPressed) _jumpBufferTimer = JumpBufferTime;
+            else if (_jumpBufferTimer > 0.0f) _jumpBufferTimer -= Time.deltaTime;
+
+            if (_jumpTimeoutDelta > 0.0f) _jumpTimeoutDelta -= Time.deltaTime;
+
             if (Grounded)
             {
+                _coyoteTimer = CoyoteTime;
+                if (_verticalVelocity <= 0.0f) _isJumping = false;
+
                 // reset the fall timeout timer
                 _fallTimeoutDelta = FallTimeout;
 
@@ -298,30 +358,10 @@ namespace StarterAssets
                 {
                     _verticalVelocity = -2f;
                 }
-
-                // Jump
-                if (_input.jump && _jumpTimeoutDelta <= 0.0f)
-                {
-                    // the square root of H * -2 * G = how much velocity needed to reach desired height
-                    _verticalVelocity = Mathf.Sqrt(JumpHeight * -2f * Gravity);
-
-                    // update animator if using character
-                    if (_hasAnimator)
-                    {
-                        _animator.SetBool(_animIDJump, true);
-                    }
-                }
-
-                // jump timeout
-                if (_jumpTimeoutDelta >= 0.0f)
-                {
-                    _jumpTimeoutDelta -= Time.deltaTime;
-                }
             }
             else
             {
-                // reset the jump timeout timer
-                _jumpTimeoutDelta = JumpTimeout;
+                if (_coyoteTimer > 0.0f) _coyoteTimer -= Time.deltaTime;
 
                 // fall timeout
                 if (_fallTimeoutDelta >= 0.0f)
@@ -336,15 +376,40 @@ namespace StarterAssets
                         _animator.SetBool(_animIDFreeFall, true);
                     }
                 }
+            }
 
-                // if we are not grounded, do not jump
-                _input.jump = false;
+            // ---- Salto: en el suelo o dentro del coyote time, con la pulsación guardada en el buffer
+            bool puedeSaltar = _coyoteTimer > 0.0f && !_isJumping && _jumpTimeoutDelta <= 0.0f;
+            if (_jumpBufferTimer > 0.0f && puedeSaltar)
+            {
+                // the square root of H * -2 * G = how much velocity needed to reach desired height
+                _verticalVelocity = Mathf.Sqrt(JumpHeight * -2f * Gravity);
+                _isJumping = true;
+                _jumpCut = false;
+                _jumpBufferTimer = 0.0f;
+                _coyoteTimer = 0.0f;
+                _jumpTimeoutDelta = JumpTimeout;
+
+                // update animator if using character
+                if (_hasAnimator)
+                {
+                    _animator.SetBool(_animIDJump, true);
+                }
+            }
+
+            // ---- Salto variable: soltar el botón mientras sube corta el salto (salto corto / salto largo)
+            if (_isJumping && !_jumpCut && !jumpHeld && _verticalVelocity > 0.0f)
+            {
+                _verticalVelocity *= JumpCutMultiplier;
+                _jumpCut = true;
             }
 
             // apply gravity over time if above terminal (multiply by delta time twice to linearly speed up over time)
             if (_verticalVelocity > _terminalVelocity)
             {
-                _verticalVelocity += Gravity * Time.deltaTime;
+                // Caída más pesada que la subida
+                float multiplicador = _verticalVelocity < 0.0f ? FallGravityMultiplier : 1.0f;
+                _verticalVelocity += Gravity * multiplicador * Time.deltaTime;
             }
         }
 
