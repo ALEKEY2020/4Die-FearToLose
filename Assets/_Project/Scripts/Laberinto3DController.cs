@@ -12,10 +12,6 @@ public class Laberinto3DController : MonoBehaviour
     [System.NonSerialized]
     public PlayerState state = new PlayerState();
 
-    [Header("Modelos 3D y Avatares (0=Alberto, 1=Judy, 2=Andrés)")]
-    public GameObject[] modelosPersonajes = new GameObject[3];
-    public Avatar[] avataresPersonajes = new Avatar[3];
-
     [Header("Reglas y Castigo del Laberinto")]
     public float levelTimeLimit = 25f;
     public float impactDamage = 12f;           // Golpe seco al tocar pared de cristal
@@ -30,7 +26,6 @@ public class Laberinto3DController : MonoBehaviour
 
     private CharacterController controller;
     private ThirdPersonController thirdPerson;
-    private Animator animatorPrincipal;
     private float originalMoveSpeed;
     private float originalSprintSpeed;
     private float crystalCooldown = 0f;
@@ -40,16 +35,12 @@ public class Laberinto3DController : MonoBehaviour
     {
         controller = GetComponent<CharacterController>();
         thirdPerson = GetComponent<ThirdPersonController>();
-        animatorPrincipal = GetComponent<Animator>();
 
         if (thirdPerson != null)
         {
             originalMoveSpeed = thirdPerson.MoveSpeed;
             originalSprintSpeed = thirdPerson.SprintSpeed;
         }
-
-        // Activar modelo y Avatar en Awake para que el Animator arranque ya con el rig correcto
-        ActivarModeloSeleccionado();
     }
 
     void Start()
@@ -61,43 +52,6 @@ public class Laberinto3DController : MonoBehaviour
             controller.enabled = false;
             transform.SetPositionAndRotation(puntoSpawn.position, puntoSpawn.rotation);
             controller.enabled = true;
-        }
-    }
-
-    private void ActivarModeloSeleccionado()
-    {
-        int indice = (GameSessionManager.Instance != null)
-            ? GameSessionManager.Instance.personajeSeleccionadoIndex
-            : PlayerPrefs.GetInt("PersonajeSeleccionado", 2);
-
-        indice = Mathf.Clamp(indice, 0, modelosPersonajes.Length - 1);
-
-        // Respaldo: si el personaje elegido aún tiene su casilla vacía (None), busca el primero disponible para no quedar invisible
-        if (modelosPersonajes[indice] == null)
-        {
-            for (int i = 0; i < modelosPersonajes.Length; i++)
-            {
-                if (modelosPersonajes[i] != null)
-                {
-                    indice = i;
-                    break;
-                }
-            }
-        }
-
-        for (int i = 0; i < modelosPersonajes.Length; i++)
-        {
-            if (modelosPersonajes[i] != null)
-                modelosPersonajes[i].SetActive(i == indice);
-        }
-
-        if (animatorPrincipal != null && avataresPersonajes != null && indice < avataresPersonajes.Length)
-        {
-            if (avataresPersonajes[indice] != null)
-            {
-                animatorPrincipal.avatar = avataresPersonajes[indice];
-                animatorPrincipal.Rebind();
-            }
         }
     }
 
@@ -199,7 +153,7 @@ public class Laberinto3DController : MonoBehaviour
 
     private void AvanzarARuleta()
     {
-        GameEvents.SolicitarCambioEscena("RuletaCastigo_Proto");
+        GameEvents.SolicitarCambioEscena("RuletaCastigo_3D");
     }
 
     private void VolverAlMenuPorDerrota()
