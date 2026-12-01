@@ -45,6 +45,7 @@ public class Laberinto3DController : MonoBehaviour
     private StarterAssetsInputs inputs;
     private PlayerInput playerInput;
     private float temporizadorAutoguardado;
+    private bool movidoPorPlataforma;
 
     private static readonly int AnimDie = Animator.StringToHash("Die");
 
@@ -217,8 +218,22 @@ public class Laberinto3DController : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Desplazamiento causado por una plataforma móvil. Si ese empujón roza una pared de cristal
+    /// no se aplica daño: no es culpa del jugador.
+    /// </summary>
+    public void MoverConPlataforma(Vector3 delta)
+    {
+        movidoPorPlataforma = true;
+        controller.Move(delta);
+        movidoPorPlataforma = false;
+    }
+
     private void OnControllerColliderHit(ControllerColliderHit hit)
     {
+        // OnControllerColliderHit se ejecuta dentro de controller.Move: aquí sabemos quién causó el choque
+        if (movidoPorPlataforma) return;
+
         if (hit.gameObject.CompareTag("CristalPeligro") && !state.isEliminated && !hasReachedGoal)
         {
             if (!isTouchingCrystal)
@@ -253,6 +268,15 @@ public class Laberinto3DController : MonoBehaviour
     private void ApplyCrystalDamage(float amount)
     {
         RecibirDanio(amount, "LOS CRISTALES");
+    }
+
+    /// <summary>Cura vida sin pasar del máximo. Devuelve cuánto se curó realmente.</summary>
+    public float Curar(float cantidad)
+    {
+        if (!EstaActivo || cantidad <= 0f) return 0f;
+        float antes = state.currentHP;
+        state.currentHP = Mathf.Min(state.maxHP, state.currentHP + cantidad);
+        return state.currentHP - antes;
     }
 
     /// <summary>Punto único de entrada de daño al jugador (cristales, enemigos...).</summary>

@@ -1443,6 +1443,7 @@ GameObject:
   - component: {fileID: 1228997420}
   - component: {fileID: 1228997419}
   - component: {fileID: 1228997418}
+  - component: {fileID: 1228997422}
   m_Layer: 5
   m_Name: Canvas
   m_TagString: Untagged
@@ -1542,6 +1543,39 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 0}
+--- !u!114 &1228997422
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1228997417}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 59b61e6fb908a84809c3a43536225a70, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ParallaxMenu
+  capas:
+  - rect: {fileID: 902411717}
+    factor: 1
+  - rect: {fileID: 2089991652}
+    factor: 0.35
+  - rect: {fileID: 2126235789}
+    factor: 0.35
+  - rect: {fileID: 1568943688}
+    factor: 0.35
+  - rect: {fileID: 1641180086}
+    factor: 0.35
+  - rect: {fileID: 2072036797}
+    factor: 0.1
+  - rect: {fileID: 1153155644}
+    factor: 0.1
+  - rect: {fileID: 484441582}
+    factor: 0.1
+  - rect: {fileID: 115089651}
+    factor: 0.1
+  desplazamientoMaximo: {x: 35, y: 20}
+  suavizado: 4
 --- !u!1 &1276681394
 GameObject:
   m_ObjectHideFlags: 0

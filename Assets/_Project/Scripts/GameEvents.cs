@@ -15,6 +15,7 @@ using UnityEngine.SceneManagement;
 ///   OnJugadorEliminado       Laberinto3D, Condena      → GameSessionManager (cierra la partida guardada)
 ///   OnMetaAlcanzada          Laberinto3DController     → (HUD / audio)
 ///   OnImpactoCristal         Laberinto3DController     → PoolEsquirlasCristal (efecto con Object Pooling)
+///   OnColeccionableRecogido  ColeccionableCura         → MutualManager (parpadeo verde de tarjeta)
 ///   OnPartidaGuardada        GameSessionManager        → (HUD / depuración)
 ///   OnEstadoJugadoresActualizado  Ruleta               → (HUD)
 /// </summary>
@@ -60,6 +61,12 @@ public static class GameEvents
 
     public static void NotificarImpactoCristal(Vector3 punto, Vector3 normal, Material material)
         => OnImpactoCristal?.Invoke(punto, normal, material);
+
+    /// <summary>(tipo de coleccionable, vida curada)</summary>
+    public static event Action<string, float> OnColeccionableRecogido;
+
+    public static void NotificarColeccionableRecogido(string tipo, float valor)
+        => OnColeccionableRecogido?.Invoke(tipo, valor);
 
     // ---------------------------------------------------------------- IA
     /// <summary>Ruido en una posición con un radio de alcance (lo escuchan los enemigos).</summary>

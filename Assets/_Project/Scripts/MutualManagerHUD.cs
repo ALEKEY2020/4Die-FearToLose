@@ -27,8 +27,10 @@ public class MutualManager : MonoBehaviour
     private static readonly Color ColorTarjetaLocal = new Color(0.12f, 0.22f, 0.28f, 0.95f);
     private static readonly Color ColorTarjetaRival = new Color(0.08f, 0.08f, 0.10f, 0.85f);
     private static readonly Color ColorTarjetaDanio = new Color(0.65f, 0.08f, 0.08f, 0.95f);
+    private static readonly Color ColorTarjetaCura = new Color(0.10f, 0.55f, 0.25f, 0.95f);
     private const float DuracionParpadeo = 0.3f;
     private float parpadeoDanio = 0f;
+    private float parpadeoCura = 0f;
 
     private class CardUI
     {
@@ -42,16 +44,23 @@ public class MutualManager : MonoBehaviour
     private void OnEnable()
     {
         GameEvents.OnJugadorDaniado += AlDaniarJugador;
+        GameEvents.OnColeccionableRecogido += AlRecogerColeccionable;
     }
 
     private void OnDisable()
     {
         GameEvents.OnJugadorDaniado -= AlDaniarJugador;
+        GameEvents.OnColeccionableRecogido -= AlRecogerColeccionable;
     }
 
     private void AlDaniarJugador(float cantidad, float vidaRestante, string fuente)
     {
         if (cantidad > 0f) parpadeoDanio = DuracionParpadeo;
+    }
+
+    private void AlRecogerColeccionable(string tipo, float valor)
+    {
+        parpadeoCura = DuracionParpadeo * 2f;
     }
 
     void Start()
@@ -122,8 +131,12 @@ public class MutualManager : MonoBehaviour
         if (cardUIs.Count > 0 && cardUIs[0].background != null)
         {
             if (parpadeoDanio > 0f) parpadeoDanio -= Time.deltaTime;
-            float t = Mathf.Clamp01(parpadeoDanio / DuracionParpadeo);
-            cardUIs[0].background.color = Color.Lerp(ColorTarjetaLocal, ColorTarjetaDanio, t);
+            if (parpadeoCura > 0f) parpadeoCura -= Time.deltaTime;
+
+            Color color = ColorTarjetaLocal;
+            if (parpadeoCura > 0f) color = Color.Lerp(color, ColorTarjetaCura, Mathf.Clamp01(parpadeoCura / DuracionParpadeo));
+            if (parpadeoDanio > 0f) color = Color.Lerp(color, ColorTarjetaDanio, Mathf.Clamp01(parpadeoDanio / DuracionParpadeo));
+            cardUIs[0].background.color = color;
         }
 
         // Mantener enlazada la referencia de memoria del jugador local
