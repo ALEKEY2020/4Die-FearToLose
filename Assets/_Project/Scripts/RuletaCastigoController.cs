@@ -115,7 +115,8 @@ public class RuletaCastigoController : MonoBehaviour
 
     void Update()
     {
-        if (Keyboard.current != null)
+        // Con el tiempo detenido (pausa o presentación) no se puede girar la ruleta
+        if (Keyboard.current != null && Time.timeScale > 0f)
         {
             if (Keyboard.current.spaceKey.wasPressedThisFrame && !isSpinning && !outcomeResolved && !state.isEliminated)
             {

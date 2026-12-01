@@ -46,7 +46,21 @@ public class ControlCursorJuego : MonoBehaviour
     {
         if (bloquearAlIniciar) Bloquear();
         else Liberar();
+
+        // La sensibilidad del ratón viene del panel de Opciones (guardada en PlayerPrefs)
+        sensibilidadMouse = OpcionesJuego.Sensibilidad;
+        OpcionesJuego.OnCambiadas += AlCambiarOpciones;
         AplicarSensibilidad();
+    }
+
+    private void OnDestroy()
+    {
+        OpcionesJuego.OnCambiadas -= AlCambiarOpciones;
+    }
+
+    private void AlCambiarOpciones()
+    {
+        sensibilidadMouse = OpcionesJuego.Sensibilidad; // Update la aplica al detectar el cambio
     }
 
     private void Update()

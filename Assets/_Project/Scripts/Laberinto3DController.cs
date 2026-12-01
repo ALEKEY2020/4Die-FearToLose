@@ -113,6 +113,13 @@ public class Laberinto3DController : MonoBehaviour
         GuardarEstado();
     }
 
+    private void OnDestroy()
+    {
+        // Al salir del nivel sin terminarlo (p. ej. "Salir al menú" desde la pausa) también se guarda.
+        // Si murió o llegó a la meta, EstaActivo es false y no se guarda nada.
+        GuardarEstado();
+    }
+
     private void ActivarModeloSeleccionado()
     {
         int indice = (GameSessionManager.Instance != null)
@@ -258,6 +265,7 @@ public class Laberinto3DController : MonoBehaviour
             hasReachedGoal = true;
             Debug.Log($"<color=green>¡META ALCANZADA! Tiempo: {remainingTime:F1}s | HP: {state.currentHP:F1}</color>");
             GameEvents.NotificarMetaAlcanzada(remainingTime);
+            GameEvents.NotificarPruebaSuperada("LLAVE A LA LIBERTAD");
             ProgramarTransicion(nameof(AvanzarARuleta), 1.5f);
         }
     }

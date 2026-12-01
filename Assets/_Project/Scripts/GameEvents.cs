@@ -1,6 +1,5 @@
 using System;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Event Manager central del juego (patrón Observador).
@@ -14,6 +13,8 @@ using UnityEngine.SceneManagement;
 ///   OnJugadorDaniado         Laberinto3D, Condena      → MutualManager (parpadeo de tarjeta)
 ///   OnJugadorEliminado       Laberinto3D, Condena      → GameSessionManager (cierra la partida guardada)
 ///   OnMetaAlcanzada          Laberinto3DController     → (HUD / audio)
+///   OnPruebaSuperada         Laberinto3D, Condena      → InterfazGlobal (pantalla "PRUEBA SUPERADA")
+///   OnJugadorEliminado       (además)                  → InterfazGlobal (pantalla "ELIMINADO")
 ///   OnImpactoCristal         Laberinto3DController     → PoolEsquirlasCristal (efecto con Object Pooling)
 ///   OnColeccionableRecogido  ColeccionableCura         → MutualManager (parpadeo verde de tarjeta)
 ///   OnPartidaGuardada        GameSessionManager        → (HUD / depuración)
@@ -31,7 +32,7 @@ public static class GameEvents
         if (OnSolicitarCambioEscena != null)
             OnSolicitarCambioEscena.Invoke(nombreEscena);
         else
-            SceneManager.LoadScene(nombreEscena);
+            InterfazGlobal.CargarEscena(nombreEscena);
     }
 
     // ---------------------------------------------------------------- Jugador
@@ -51,6 +52,12 @@ public static class GameEvents
 
     public static void NotificarMetaAlcanzada(float tiempoRestante)
         => OnMetaAlcanzada?.Invoke(tiempoRestante);
+
+    /// <summary>(nombre de la prueba superada)</summary>
+    public static event Action<string> OnPruebaSuperada;
+
+    public static void NotificarPruebaSuperada(string prueba)
+        => OnPruebaSuperada?.Invoke(prueba);
 
     public static void NotificarEstadoActualizado()
         => OnEstadoJugadoresActualizado?.Invoke();
