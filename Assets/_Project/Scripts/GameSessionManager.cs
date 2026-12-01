@@ -9,14 +9,28 @@ public class ProgresoGuardado
 {
     public int version = 1;
     public int partidasCompletadas;
-    public int ultimoIndicePersonaje = 2; // 0 = Alberto, 1 = Judy, 2 = Andrés
 }
 
 public class GameSessionManager : MonoBehaviour
 {
     public static GameSessionManager Instance { get; private set; }
 
-    [Header("Selección en Lobby (0=Alberto, 1=Judy, 2=Andrés)")]
+    // Ãšnica fuente persistente del personaje elegido (0=Alberto, 1=Judy, 2=AndrÃ©s).
+    public const string ClavePersonaje = "PersonajeSeleccionado";
+    public const int PersonajePorDefecto = 2;
+
+    public static int LeerPersonajeGuardado()
+    {
+        return Mathf.Clamp(PlayerPrefs.GetInt(ClavePersonaje, PersonajePorDefecto), 0, 2);
+    }
+
+    public static void GuardarPersonaje(int indice)
+    {
+        PlayerPrefs.SetInt(ClavePersonaje, Mathf.Clamp(indice, 0, 2));
+        PlayerPrefs.Save();
+    }
+
+    [Header("SelecciÃ³n en Lobby (0=Alberto, 1=Judy, 2=AndrÃ©s)")]
     public int personajeSeleccionadoIndex = 2;
 
     [Header("Estado Persistente de los 3 Jugadores")]
@@ -36,8 +50,7 @@ public class GameSessionManager : MonoBehaviour
         Instance = this;
         DontDestroyOnLoad(gameObject);
 
-        ProgresoGuardado guardado = CargarProgreso();
-        personajeSeleccionadoIndex = Mathf.Clamp(guardado.ultimoIndicePersonaje, 0, 2);
+        personajeSeleccionadoIndex = LeerPersonajeGuardado();
 
         if (jugadores == null || jugadores.Count == 0)
         {
@@ -58,22 +71,23 @@ public class GameSessionManager : MonoBehaviour
     public void SeleccionarPersonaje(int indice)
     {
         personajeSeleccionadoIndex = Mathf.Clamp(indice, 0, 2);
+        GuardarPersonaje(personajeSeleccionadoIndex);
         ReiniciarPartida();
     }
 
     public void ReiniciarPartida()
     {
-        string[] nombresBase = { "Alberto T.", "Judy S.", "Andrés O." };
+        string[] nombresBase = { "Alberto T.", "Judy S.", "AndrÃ©s O." };
         jugadores = new List<PlayerState>();
 
-        // El índice 0 de la lista siempre será el jugador local ("TÚ")
+        // El Ã­ndice 0 de la lista siempre serÃ¡ el jugador local ("TÃš")
         jugadores.Add(new PlayerState
         {
-            playerName = $"P1 · TÚ ({nombresBase[personajeSeleccionadoIndex]})",
+            playerName = $"P1 Â· TÃš ({nombresBase[personajeSeleccionadoIndex]})",
             currentHP = 100f
         });
 
-        // Los otros 2 personajes pasan a ser los compañeros/rivales en el HUD
+        // Los otros 2 personajes pasan a ser los compaÃ±eros/rivales en el HUD
         int numeroSlot = 2;
         for (int i = 0; i < nombresBase.Length; i++)
         {
@@ -81,7 +95,7 @@ public class GameSessionManager : MonoBehaviour
 
             jugadores.Add(new PlayerState
             {
-                playerName = $"P{numeroSlot} · {nombresBase[i]}",
+                playerName = $"P{numeroSlot} Â· {nombresBase[i]}",
                 currentHP = 100f
             });
             numeroSlot++;
@@ -103,7 +117,6 @@ public class GameSessionManager : MonoBehaviour
     {
         ProgresoGuardado prog = CargarProgreso();
         prog.partidasCompletadas++;
-        prog.ultimoIndicePersonaje = personajeSeleccionadoIndex;
         prog.version = 1;
 
         string json = JsonUtility.ToJson(prog, true);
@@ -116,6 +129,16 @@ public class GameSessionManager : MonoBehaviour
     public ProgresoGuardado CargarProgreso()
     {
         if (!File.Exists(RutaSave)) return new ProgresoGuardado();
-        return JsonUtility.FromJson<ProgresoGuardado>(File.ReadAllText(RutaSave)) ?? new ProgresoGuardado();
+
+        try
+        {
+            return JsonUtility.FromJson<ProgresoGuardado>(File.ReadAllText(RutaSave)) ?? new ProgresoGuardado();
+        }
+        catch (Exception e)
+        {
+            // Guardado corrupto o ilegible: empezar de cero en lugar de romper el manager.
+            Debug.LogWarning($"[4Die] No se pudo leer el guardado ({RutaSave}): {e.Message}. Se usa progreso nuevo.");
+            return new ProgresoGuardado();
+        }
     }
 }

@@ -11,7 +11,7 @@ public class RuletaCastigoController : MonoBehaviour
     [Header("Referencias de la Ruleta")]
     public Transform wheelDisc;               // El objeto padre RuletaDisco
     public RectTransform labelsContainer;     // El CanvasEtiquetas (World Space) hijo de RuletaDisco
-    public TextMeshProUGUI resultText;        // TxtResultadoRuleta (texto pequeño superior)
+    public TextMeshProUGUI resultText;        // TxtResultadoRuleta (texto pequeÃ±o superior)
     public Button spinButton;                 // BtnGirar
 
     [Header("Panel de Veredicto Final (Grande)")]
@@ -23,39 +23,39 @@ public class RuletaCastigoController : MonoBehaviour
     public float labelRadius = 135f;
     public float labelFontSize = 26f;
 
-    [Header("Parámetros de Giro y Suspenso")]
-    public float spinDuration = 5.5f;         // Más largo para darle tensión al frenado
+    [Header("ParÃ¡metros de Giro y Suspenso")]
+    public float spinDuration = 5.5f;         // MÃ¡s largo para darle tensiÃ³n al frenado
     [Range(2f, 7f)]
-    public float suspenseCurvePower = 5f;     // Exponente alto = los últimos segundos gira muy lento
+    public float suspenseCurvePower = 5f;     // Exponente alto = los Ãºltimos segundos gira muy lento
     public int minFullSpins = 5;
     public int maxFullSpins = 8;
     public float healAmount = 50f;
 
-    // Títulos grandes para el veredicto
+    // TÃ­tulos grandes para el veredicto
     private readonly string[] verdictTitles = new string[]
     {
         "NECROSIS DE PIERNA",
         "CORTE EN MANO",
         "TRAUMA OCULAR",
-        "INDULTO Y CURACIÓN"
+        "INDULTO Y CURACIÃ“N"
     };
 
-    // Descripciones detalladas de lo que es y lo que implica en los últimos 3 niveles
+    // Descripciones detalladas de lo que es y lo que implica en los Ãºltimos 3 niveles
     private readonly string[] verdictDescriptions = new string[]
     {
-        "Daño muscular severo en tus extremidades inferiores.\n\nIMPLICACIÓN: Tu velocidad de desplazamiento se reduce un 25% y tu respuesta al girar será más torpe en las pruebas restantes.",
-        "Laceración profunda en tu mano dominante.\n\nIMPLICACIÓN: Pierdes precisión y reflejos. En la Condena Eléctrica tu margen máximo de fallos baja de 5 a solo 3 errores.",
-        "Hemorragia interna en el nervio óptico.\n\nIMPLICACIÓN: Sufres visión de túnel permanente. El 40% exterior de tu pantalla quedará oscurecido durante los últimos 3 niveles.",
-        "Suerte absoluta en la sala de castigo.\n\nIMPLICACIÓN: Recibes atención médica de emergencia. Recuperas hasta +50 HP y se elimina una secuela activa si tenías alguna."
+        "DaÃ±o muscular severo en tus extremidades inferiores.\n\nIMPLICACIÃ“N: Tu velocidad de desplazamiento se reduce un 25% y tu respuesta al girar serÃ¡ mÃ¡s torpe en las pruebas restantes.",
+        "LaceraciÃ³n profunda en tu mano dominante.\n\nIMPLICACIÃ“N: Pierdes precisiÃ³n y reflejos. En la Condena ElÃ©ctrica tu margen mÃ¡ximo de fallos baja de 5 a solo 3 errores.",
+        "Hemorragia interna en el nervio Ã³ptico.\n\nIMPLICACIÃ“N: Sufres visiÃ³n de tÃºnel permanente. El 40% exterior de tu pantalla quedarÃ¡ oscurecido durante los Ãºltimos 3 niveles.",
+        "Suerte absoluta en la sala de castigo.\n\nIMPLICACIÃ“N: Recibes atenciÃ³n mÃ©dica de emergencia. Recuperas hasta +50 HP y se elimina una secuela activa si tenÃ­as alguna."
     };
 
     // Etiquetas cortas sobre el disco
     private readonly string[] wheelShortLabels = new string[]
     {
         "PIERNA\n-25% VEL",
-        "MANO\nQTE MÁX 3",
-        "VISIÓN\n-40%",
-        "CURACIÓN\n+50 HP"
+        "MANO\nQTE MÃX 3",
+        "VISIÃ“N\n-40%",
+        "CURACIÃ“N\n+50 HP"
     };
 
     private bool isSpinning = false;
@@ -75,7 +75,7 @@ public class RuletaCastigoController : MonoBehaviour
             spinButton.onClick.AddListener(StartSpin);
 
         if (resultText != null)
-            resultText.text = "PULSA [ESPACIO] O EL BOTÓN PARA GIRAR";
+            resultText.text = "PULSA [ESPACIO] O EL BOTÃ“N PARA GIRAR";
 
         BuildWheelLabels();
     }
@@ -122,12 +122,14 @@ public class RuletaCastigoController : MonoBehaviour
                 StartSpin();
             }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             // Tecla 0: Reiniciar escena para volver a probar
             if (Keyboard.current.digit0Key.wasPressedThisFrame)
             {
                 UnityEngine.SceneManagement.SceneManager.LoadScene(
                     UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
             }
+#endif
         }
 
         if (!isSpinning) return;
@@ -142,10 +144,10 @@ public class RuletaCastigoController : MonoBehaviour
         if (wheelDisc != null)
             wheelDisc.localEulerAngles = new Vector3(0f, 0f, currentAngle);
 
-        // Cambiar el texto superior en los últimos segundos para aumentar la tensión
+        // Cambiar el texto superior en los Ãºltimos segundos para aumentar la tensiÃ³n
         if (t > 0.65f && resultText != null)
         {
-            resultText.text = "DETENIÉNDOSE...";
+            resultText.text = "DETENIÃ‰NDOSE...";
             resultText.color = new Color(1f, 0.8f, 0.2f);
         }
 
@@ -197,7 +199,7 @@ public class RuletaCastigoController : MonoBehaviour
 
     private void ApplyOutcome(int index)
     {
-        Color feedbackColor = new Color(0.95f, 0.25f, 0.25f); // Rojo intenso para mutilación
+        Color feedbackColor = new Color(0.95f, 0.25f, 0.25f); // Rojo intenso para mutilaciÃ³n
 
         switch (index)
         {
@@ -209,11 +211,11 @@ public class RuletaCastigoController : MonoBehaviour
                 state.hasHandInjury = true;
                 break;
 
-            case 2: // VISIÓN
+            case 2: // VISIÃ“N
                 state.hasTunnelVision = true;
                 break;
 
-            case 3: // CURACIÓN
+            case 3: // CURACIÃ“N
                 state.currentHP = Mathf.Min(state.maxHP, state.currentHP + healAmount);
                 if (state.hasLegNecrosis) state.hasLegNecrosis = false;
                 else if (state.hasHandInjury) state.hasHandInjury = false;
@@ -229,7 +231,7 @@ public class RuletaCastigoController : MonoBehaviour
             resultText.color = feedbackColor;
         }
 
-        // Mostrar el cartel grande con el título y la explicación de implicaciones
+        // Mostrar el cartel grande con el tÃ­tulo y la explicaciÃ³n de implicaciones
         if (verdictPanel != null)
         {
             verdictPanel.SetActive(true);

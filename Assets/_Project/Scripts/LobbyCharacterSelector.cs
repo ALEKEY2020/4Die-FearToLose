@@ -4,14 +4,14 @@ using TMPro;
 
 public class LobbyCharacterSelector : MonoBehaviour
 {
-    [Header("Los 3 Modelos 3D en orden: 0=Alberto, 1=Judy, 2=Andrés")]
+    [Header("Los 3 Modelos 3D en orden: 0=Alberto, 1=Judy, 2=AndrÃ©s")]
     public GameObject[] personajes3D = new GameObject[3];
 
     [Header("Texto superior del Canvas")]
     public TextMeshProUGUI textoSeleccion;
 
-    private readonly string[] nombres = { "ALBERTO T.", "JUDY S.", "ANDRÉS O." };
-    private int indiceActual = 2; // Andrés por defecto
+    private readonly string[] nombres = { "ALBERTO T.", "JUDY S.", "ANDRÃ‰S O." };
+    private int indiceActual = 2; // AndrÃ©s por defecto
 
     private void Start()
     {
@@ -21,7 +21,7 @@ public class LobbyCharacterSelector : MonoBehaviour
         }
         else
         {
-            indiceActual = PlayerPrefs.GetInt("PersonajeSeleccionado", 2);
+            indiceActual = GameSessionManager.LeerPersonajeGuardado();
         }
 
         ConfigurarCollidersDeClic();
@@ -72,12 +72,9 @@ public class LobbyCharacterSelector : MonoBehaviour
         AplicarSeleccion(indiceActual);
 
         if (GameSessionManager.Instance != null)
-        {
             GameSessionManager.Instance.SeleccionarPersonaje(indiceActual);
-        }
-
-        PlayerPrefs.SetInt("PersonajeSeleccionado", indiceActual);
-        PlayerPrefs.Save();
+        else
+            GameSessionManager.GuardarPersonaje(indiceActual);
     }
 
     private void AplicarSeleccion(int indice)

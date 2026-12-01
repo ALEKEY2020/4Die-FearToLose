@@ -7,7 +7,7 @@ public class LaberintoCursorController : MonoBehaviour
     [Header("Estado del Jugador")]
     public PlayerState state = new PlayerState();
 
-    [Header("Parámetros de Movimiento")]
+    [Header("ParÃ¡metros de Movimiento")]
     public float baseSpeed = 4.5f;
     [Range(0.1f, 1f)]
     public float crystalFrictionMultiplier = 0.45f;
@@ -17,7 +17,7 @@ public class LaberintoCursorController : MonoBehaviour
     [Header("Reglas y Castigo del Laberinto")]
     public float levelTimeLimit = 25f;
     public float impactDamage = 12f;           // Golpe seco al tocar la pared
-    public float damagePerSecond = 15f;        // Daño continuo por segundo pegado
+    public float damagePerSecond = 15f;        // DaÃ±o continuo por segundo pegado
 
     [Header("Estado en Vivo")]
     public float remainingTime;
@@ -58,7 +58,7 @@ public class LaberintoCursorController : MonoBehaviour
             remainingTime = 0f;
             state.TakeDamage(state.currentHP);
             if (spriteRenderer != null) spriteRenderer.color = Color.black;
-            Debug.Log("<color=red>¡TIEMPO AGOTADO EN EL LABERINTO!</color>");
+            Debug.Log("<color=red>Â¡TIEMPO AGOTADO EN EL LABERINTO!</color>");
             ProgramarTransicion(nameof(VolverAlMenuPorDerrota), 2f);
             return;
         }
@@ -72,6 +72,7 @@ public class LaberintoCursorController : MonoBehaviour
             if (Keyboard.current.aKey.isPressed || Keyboard.current.leftArrowKey.isPressed) input.x -= 1;
             if (Keyboard.current.dKey.isPressed || Keyboard.current.rightArrowKey.isPressed) input.x += 1;
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             // Tecla 1: Activa/Desactiva Necrosis
             if (Keyboard.current.digit1Key.wasPressedThisFrame)
             {
@@ -84,11 +85,12 @@ public class LaberintoCursorController : MonoBehaviour
                 UnityEngine.SceneManagement.SceneManager.LoadScene(
                     UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
             }
+#endif
         }
 
         moveInput = input.normalized;
 
-        // Daño continuo mientras sigue pegado al cristal
+        // DaÃ±o continuo mientras sigue pegado al cristal
         if (isTouchingCrystal)
         {
             ApplyCrystalDamage(damagePerSecond * Time.deltaTime);
@@ -124,13 +126,13 @@ public class LaberintoCursorController : MonoBehaviour
         state.TakeDamage(amount);
         if (state.isEliminated)
         {
-            Debug.Log("<color=red>¡ELIMINADO POR LOS CRISTALES!</color>");
+            Debug.Log("<color=red>Â¡ELIMINADO POR LOS CRISTALES!</color>");
             if (spriteRenderer != null) spriteRenderer.color = Color.black;
             ProgramarTransicion(nameof(VolverAlMenuPorDerrota), 2f);
         }
     }
 
-    // Castigo instantáneo apenas choca con un muro
+    // Castigo instantÃ¡neo apenas choca con un muro
     private void OnCollisionEnter2D(Collision2D collision)
     {
         if (collision.gameObject.CompareTag("CristalPeligro") && !state.isEliminated && !hasReachedGoal)
@@ -167,7 +169,7 @@ public class LaberintoCursorController : MonoBehaviour
             hasReachedGoal = true;
             rb.linearVelocity = Vector2.zero;
             if (spriteRenderer != null) spriteRenderer.color = Color.green;
-            Debug.Log($"<color=green>¡META ALCANZADA! Tiempo: {remainingTime:F1}s | HP: {state.currentHP:F1}</color>");
+            Debug.Log($"<color=green>Â¡META ALCANZADA! Tiempo: {remainingTime:F1}s | HP: {state.currentHP:F1}</color>");
             ProgramarTransicion(nameof(AvanzarARuleta), 1.5f);
         }
     }

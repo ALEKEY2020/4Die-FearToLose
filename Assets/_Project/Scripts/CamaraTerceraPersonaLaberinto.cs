@@ -4,16 +4,16 @@ using UnityEngine.InputSystem;
 public class CamaraTerceraPersonaLaberinto : MonoBehaviour
 {
     [Header("Objetivo")]
-    public Transform objetivo;                // Arrastra aquÌ JugadorLaberinto
+    public Transform objetivo;                // Arrastra aqu√≠ JugadorLaberinto
     public Vector3 offsetPivote = new Vector3(0f, 1.5f, 0f); // Altura de los hombros/cabeza
 
-    [Header("Distancia y RotaciÛn")]
-    public float distancia = 3.2f;            // Distancia detr·s del personaje (ideal para pasillos)
+    [Header("Distancia y Rotaci√≥n")]
+    public float distancia = 3.2f;            // Distancia detr√°s del personaje (ideal para pasillos)
     public float sensibilidadMouse = 0.18f;
     public float minPitch = -20f;
     public float maxPitch = 45f;
 
-    [Header("ColisiÛn con Paredes del Laberinto")]
+    [Header("Colisi√≥n con Paredes del Laberinto")]
     public float radioColision = 0.25f;
     public LayerMask capasObstaculos = ~0;    // Por defecto detecta todas las capas
 
@@ -46,7 +46,7 @@ public class CamaraTerceraPersonaLaberinto : MonoBehaviour
             Cursor.visible = false;
         }
 
-        // RotaciÛn con el ratÛn
+        // Rotaci√≥n con el rat√≥n
         if (Mouse.current != null && Cursor.lockState == CursorLockMode.Locked)
         {
             Vector2 delta = Mouse.current.delta.ReadValue();
@@ -59,7 +59,7 @@ public class CamaraTerceraPersonaLaberinto : MonoBehaviour
         Vector3 pivote = objetivo.position + offsetPivote;
         Vector3 direccionAtras = rotacion * Vector3.back;
 
-        // Evitar que la c·mara atraviese las paredes de cristal
+        // Evitar que la c√°mara atraviese las paredes de cristal
         float distanciaFinal = distancia;
         if (Physics.SphereCast(pivote, radioColision, direccionAtras, out RaycastHit hit, distancia, capasObstaculos, QueryTriggerInteraction.Ignore))
         {
@@ -76,7 +76,7 @@ public class CamaraTerceraPersonaLaberinto : MonoBehaviour
 
     private void OnDestroy()
     {
-        // Liberar cursor al cambiar a la Ruleta o al Men˙
+        // Liberar cursor al cambiar a la Ruleta o al Men√∫
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
     }

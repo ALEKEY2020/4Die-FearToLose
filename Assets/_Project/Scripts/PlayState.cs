@@ -7,10 +7,10 @@ public class PlayerState
     public float maxHP = 100f;
     public float currentHP = 100f;
 
-    // Estados de mutilación permanente (Sección 4.3 y 8.5 del GDD)
-    public bool hasHandInjury = false;     // Mutilación de mano
+    // Estados de mutilaciÃ³n permanente (SecciÃ³n 4.3 y 8.5 del GDD)
+    public bool hasHandInjury = false;     // MutilaciÃ³n de mano
     public bool hasLegNecrosis = false;    // Necrosis de pierna (speed *= 0.75f)
-    public bool hasTunnelVision = false;   // Trauma ocular (viñeta 40%)
+    public bool hasTunnelVision = false;   // Trauma ocular (viÃ±eta 40%)
     public bool isEliminated = false;
 
     public void TakeDamage(float amount)

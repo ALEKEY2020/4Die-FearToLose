@@ -65,8 +65,10 @@ namespace FourDie.Multiplayer
                     if (keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed) axes.y += 1;
                     if (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed) axes.y -= 1;
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
                     // Tecla de prueba del prototipo: K = morir.
                     if (keyboard.kKey.wasPressedThisFrame) SolicitarMuerteRpc();
+#endif
                 }
                 SendInputRpc(Vector2.ClampMagnitude(axes, 1f));
             }
