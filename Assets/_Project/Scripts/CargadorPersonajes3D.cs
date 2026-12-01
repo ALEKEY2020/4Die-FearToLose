@@ -3,7 +3,7 @@ using StarterAssets;
 
 public class CargadorPersonaje3D : MonoBehaviour
 {
-    [Header("Modelos 3D y Avatares (0=Alberto, 1=Judy, 2=Andrés)")]
+    [Header("Modelos 3D y Avatares (0=Alberto, 1=Judy, 2=AndrÃ©s)")]
     public GameObject[] modelosPersonajes = new GameObject[3];
     public Avatar[] avataresPersonajes = new Avatar[3];
 
@@ -21,7 +21,7 @@ public class CargadorPersonaje3D : MonoBehaviour
     {
         int indice = (GameSessionManager.Instance != null)
             ? GameSessionManager.Instance.personajeSeleccionadoIndex
-            : PlayerPrefs.GetInt("PersonajeSeleccionado", 2);
+            : GameSessionManager.LeerPersonajeGuardado();
 
         indice = Mathf.Clamp(indice, 0, modelosPersonajes.Length - 1);
 

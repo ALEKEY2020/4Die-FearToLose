@@ -8,7 +8,7 @@ public class RuletaCastigoController : MonoBehaviour
     [Header("Estado del Jugador")]
     public PlayerState state = new PlayerState();
 
-    [Header("InteracciÛn por Proximidad y Tiempo LÌmite (45s)")]
+    [Header("Interacci√≥n por Proximidad y Tiempo L√≠mite (45s)")]
     public Transform jugador;
     public float distanciaInteraccion = 3.2f;
     public Key teclaInteraccion = Key.E;
@@ -19,14 +19,14 @@ public class RuletaCastigoController : MonoBehaviour
     public Vector3 ejeRotacion = new Vector3(0f, 1f, 0f);
     public bool mostrarEtiquetasEnDisco = true;
 
-    [Header("Referencias UI (Opcionales - se crean solas si est·n vacÌas)")]
+    [Header("Referencias UI (Opcionales - se crean solas si est√°n vac√≠as)")]
     public TextMeshProUGUI timerText;
     public TextMeshProUGUI resultText;
     public GameObject verdictPanel;
     public TextMeshProUGUI verdictTitleText;
     public TextMeshProUGUI verdictDescText;
 
-    [Header("Par·metros de Giro y Suspenso")]
+    [Header("Par√°metros de Giro y Suspenso")]
     public float spinDuration = 5.5f;
     [Range(2f, 7f)]
     public float suspenseCurvePower = 5f;
@@ -40,23 +40,23 @@ public class RuletaCastigoController : MonoBehaviour
         "NECROSIS DE PIERNA",
         "CORTE EN MANO",
         "TRAUMA OCULAR",
-        "INDULTO Y CURACI”N"
+        "INDULTO Y CURACI√ìN"
     };
 
     private readonly string[] verdictDescriptions = new string[]
     {
-        "DaÒo muscular severo en tus extremidades inferiores.\n\nIMPLICACI”N: Tu velocidad de desplazamiento se reduce un 25% y tu respuesta al girar ser· m·s torpe en las pruebas restantes.",
-        "LaceraciÛn profunda en tu mano dominante.\n\nIMPLICACI”N: Pierdes precisiÛn y reflejos. En la Condena ElÈctrica tu margen m·ximo de fallos baja de 5 a solo 3 errores.",
-        "Hemorragia interna en el nervio Ûptico.\n\nIMPLICACI”N: Sufres visiÛn de t˙nel permanente. El 40% exterior de tu pantalla quedar· oscurecido durante los ˙ltimos 3 niveles.",
-        "Suerte absoluta en la sala de castigo.\n\nIMPLICACI”N: Recibes atenciÛn mÈdica de emergencia. Recuperas hasta +50 HP y se elimina una secuela activa si tenÌas alguna."
+        "Da√±o muscular severo en tus extremidades inferiores.\n\nIMPLICACI√ìN: Tu velocidad de desplazamiento se reduce un 25% y tu respuesta al girar ser√° m√°s torpe en las pruebas restantes.",
+        "Laceraci√≥n profunda en tu mano dominante.\n\nIMPLICACI√ìN: Pierdes precisi√≥n y reflejos. En la Condena El√©ctrica tu margen m√°ximo de fallos baja de 5 a solo 3 errores.",
+        "Hemorragia interna en el nervio √≥ptico.\n\nIMPLICACI√ìN: Sufres visi√≥n de t√∫nel permanente. El 40% exterior de tu pantalla quedar√° oscurecido durante los √∫ltimos 3 niveles.",
+        "Suerte absoluta en la sala de castigo.\n\nIMPLICACI√ìN: Recibes atenci√≥n m√©dica de emergencia. Recuperas hasta +50 HP y se elimina una secuela activa si ten√≠as alguna."
     };
 
     private readonly string[] wheelShortLabels = new string[]
     {
         "PIERNA\n-25% VEL",
-        "MANO\nQTE M¡X 3",
-        "VISI”N\n-40%",
-        "CURACI”N\n+50 HP"
+        "MANO\nQTE M√ÅX 3",
+        "VISI√ìN\n-40%",
+        "CURACI√ìN\n+50 HP"
     };
 
     private readonly Color[] sectorColors = new Color[]
@@ -258,13 +258,16 @@ public class RuletaCastigoController : MonoBehaviour
 
     void Update()
     {
+        // Con el tiempo detenido (pausa o presentaci√≥n) la ruleta no avanza ni acepta la tecla
+        if (Time.timeScale == 0f) return;
+
         if (!isSpinning && !outcomeResolved && !state.isEliminated)
         {
             tiempoRestante = Mathf.Max(0f, tiempoRestante - Time.deltaTime);
 
             if (timerText != null)
             {
-                timerText.text = $"SENTENCIA AUTOM¡TICA: {tiempoRestante:F1}s";
+                timerText.text = $"SENTENCIA AUTOM√ÅTICA: {tiempoRestante:F1}s";
                 timerText.color = (tiempoRestante <= 10f) ? new Color(1f, 0.3f, 0.3f) : Color.white;
             }
 
@@ -289,7 +292,7 @@ public class RuletaCastigoController : MonoBehaviour
             }
             else if (resultText != null)
             {
-                resultText.text = "AC…RCATE A LA RULETA DE SENTENCIA";
+                resultText.text = "AC√âRCATE A LA RULETA DE SENTENCIA";
                 resultText.color = new Color(0.75f, 0.75f, 0.75f);
             }
         }
@@ -306,7 +309,7 @@ public class RuletaCastigoController : MonoBehaviour
 
         if (t > 0.65f && resultText != null)
         {
-            resultText.text = "DETENI…NDOSE...";
+            resultText.text = "DETENI√âNDOSE...";
             resultText.color = new Color(1f, 0.8f, 0.2f);
         }
 
@@ -417,6 +420,7 @@ public class RuletaCastigoController : MonoBehaviour
         }
 
         Debug.Log($"[RULETA 3D] {verdictTitles[index]} | HP: {state.currentHP}");
+        GameEvents.NotificarEstadoActualizado();
         Invoke(nameof(AvanzarACondena), 3.5f);
     }
 

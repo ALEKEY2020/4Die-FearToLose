@@ -5,12 +5,12 @@ public class SceneController : MonoBehaviour
 {
     public void LoadMenuLobby()
     {
-        SceneManager.LoadScene("MenuLobby");
+        InterfazGlobal.CargarEscena("MenuLobby");
     }
 
     public void LoadMainMenu()
     {
-        SceneManager.LoadScene("MenuScene");
+        InterfazGlobal.CargarEscena("MenuScene");
     }
 
     // Nuevo: Botón "Iniciar Partida" dentro de MenuLobby
@@ -20,7 +20,14 @@ public class SceneController : MonoBehaviour
         {
             GameSessionManager.Instance.ReiniciarPartida();
         }
-        SceneManager.LoadScene("Nivel3_Laberinto_Proto");
+        InterfazGlobal.CargarEscena("Nivel3_3D");
+    }
+
+    // Botón "Continuar": retoma la última partida guardada (vida, secuelas y nivel)
+    public void ContinueRun()
+    {
+        if (GameSessionManager.Instance != null)
+            GameSessionManager.Instance.ContinuarPartida();
     }
 
     public void QuitGame()
