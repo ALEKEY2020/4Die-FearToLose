@@ -26,6 +26,8 @@ public class InterfazGlobal : MonoBehaviour
     {
         { "Nivel3_3D", new Presentacion("PRUEBA 3", "LLAVE A LA LIBERTAD",
             "Llega a la salida antes de que acabe el tiempo.\nNo toques los cristales. No dejes que el Guardián te vea.") },
+        { "RuletaCastigo_3D", new Presentacion("SALA DE CASTIGO", "LA RULETA DEL SACRIFICIO",
+            "Acércate a la ruleta y pulsa E. Si dudas, la torre decide por ti.") },
         { "RuletaCastigo_Proto", new Presentacion("SALA DE CASTIGO", "LA RULETA DEL SACRIFICIO",
             "La torre decide qué parte de ti pierdes.") },
         { "Nivel5_Condena_Proto", new Presentacion("PRUEBA 4", "CONDENA ELÉCTRICA",

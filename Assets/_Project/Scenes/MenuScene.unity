@@ -2507,6 +2507,7 @@ MonoBehaviour:
   escenasConGuardado:
   - Nivel3_3D
   - RuletaCastigo_Proto
+  - RuletaCastigo_3D
   - Nivel5_Condena_Proto
 --- !u!4 &2077276665
 Transform:

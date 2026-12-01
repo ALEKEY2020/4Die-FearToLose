@@ -13,7 +13,7 @@ using UnityEngine.UI;
 public class MenuPausa : MonoBehaviour
 {
     [Tooltip("Escenas en las que Esc abre la pausa.")]
-    public string[] escenasConPausa = { "Nivel3_3D", "Nivel3_Laberinto_Proto", "RuletaCastigo_Proto", "Nivel5_Condena_Proto" };
+    public string[] escenasConPausa = { "Nivel3_3D", "Nivel3_Laberinto_Proto", "RuletaCastigo_Proto", "RuletaCastigo_3D", "Nivel5_Condena_Proto" };
 
     public bool Abierto { get; private set; }
 

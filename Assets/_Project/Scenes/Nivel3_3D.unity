@@ -748,6 +748,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 4416926081852918481, guid: 64dce48905ffd9b4293e595fa6941544, type: 3}
       insertIndex: -1
       addedObject: {fileID: 280514823}
+    - targetCorrespondingSourceObject: {fileID: 4416926081852918481, guid: 64dce48905ffd9b4293e595fa6941544, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 280514824}
   m_SourcePrefab: {fileID: 100100000, guid: 64dce48905ffd9b4293e595fa6941544, type: 3}
 --- !u!4 &29425360 stripped
 Transform:
@@ -4346,6 +4349,26 @@ MonoBehaviour:
   bloquearAlIniciar: 1
   sensibilidadMouse: 2.48
   sensibilidadMando: 1
+--- !u!114 &280514824
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 280514813}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a2a874a44a4591d4e83c18f12a705581, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CargadorPersonaje3D
+  modelosPersonajes:
+  - {fileID: 1973588430}
+  - {fileID: 743564960}
+  - {fileID: 333407281}
+  avataresPersonajes:
+  - {fileID: 9000000, guid: 4a1802aacebe87c40a03c8da8fb2b4b6, type: 3}
+  - {fileID: 9000000, guid: 41845b91053302c45a4f313e619653f9, type: 3}
+  - {fileID: 9000000, guid: 95abe88611d3a524e8568f73704eef04, type: 3}
 --- !u!1 &291274600
 GameObject:
   m_ObjectHideFlags: 0

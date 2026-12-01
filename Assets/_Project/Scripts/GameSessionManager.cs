@@ -65,7 +65,7 @@ public class GameSessionManager : MonoBehaviour
 
     [Header("Guardado automático")]
     [Tooltip("Al entrar a cualquiera de estas escenas se guarda la partida (punto de control).")]
-    public string[] escenasConGuardado = { "Nivel3_3D", "RuletaCastigo_Proto", "Nivel5_Condena_Proto" };
+    public string[] escenasConGuardado = { "Nivel3_3D", "RuletaCastigo_Proto", "RuletaCastigo_3D", "Nivel5_Condena_Proto" };
 
     private string RutaSave => Path.Combine(Application.persistentDataPath, "4die_save.json");
     private string RutaTemp => Path.Combine(Application.persistentDataPath, "4die_save.tmp");
