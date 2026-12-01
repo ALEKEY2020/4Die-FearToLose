@@ -197,6 +197,14 @@ public class InterfazGlobal : MonoBehaviour
     {
         UIFabrica.AsegurarEventSystem();
         OcultarResultado();
+
+        // En las escenas sin control de cámara (menú, lobby, ruleta...) el cursor debe verse siempre.
+        // Así nunca se queda bloqueado al volver de una escena que lo había ocultado.
+        if (FindAnyObjectByType<ControlCursorJuego>() == null)
+        {
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }
         StartCoroutine(Entrar(escena.name));
     }
 
@@ -223,6 +231,7 @@ public class InterfazGlobal : MonoBehaviour
         else
         {
             grupoPresentacion.alpha = 0f;
+            grupoPresentacion.blocksRaycasts = false;
             yield return Fundir(fundido, 0f, duracionFundido);
         }
     }
@@ -246,6 +255,8 @@ public class InterfazGlobal : MonoBehaviour
         if (rutinaResultado != null) StopCoroutine(rutinaResultado);
         rutinaResultado = null;
         grupoResultado.alpha = 0f;
+        // Invisible no basta: si sigue bloqueando los clics, los botones de la escena siguiente no responden
+        grupoResultado.blocksRaycasts = false;
         MostrandoResultado = false;
     }
 
