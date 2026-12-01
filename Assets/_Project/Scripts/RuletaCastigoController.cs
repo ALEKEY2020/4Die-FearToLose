@@ -247,6 +247,7 @@ public class RuletaCastigoController : MonoBehaviour
         }
 
         Debug.Log($"[RULETA] {verdictTitles[index]} | HP: {state.currentHP}");
+        GameEvents.NotificarEstadoActualizado();
         Invoke(nameof(AvanzarACondena), 3.5f);
     }
 

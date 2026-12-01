@@ -25,6 +25,10 @@ public class Laberinto3DController : MonoBehaviour
     [Tooltip("Radio del ruido que hace el golpe contra el cristal (lo oyen los enemigos).")]
     public float radioRuidoImpacto = 9f;
 
+    [Header("Guardado")]
+    [Tooltip("Cada cuántos segundos se guarda la posición, vida y tiempo (además de al salir del juego).")]
+    public float intervaloAutoguardado = 3f;
+
     [Header("Estado en Vivo")]
     public float remainingTime;
     public bool isTouchingCrystal = false;
@@ -40,6 +44,7 @@ public class Laberinto3DController : MonoBehaviour
     private bool muerteReproducida = false;
     private StarterAssetsInputs inputs;
     private PlayerInput playerInput;
+    private float temporizadorAutoguardado;
 
     private static readonly int AnimDie = Animator.StringToHash("Die");
 
@@ -69,11 +74,42 @@ public class Laberinto3DController : MonoBehaviour
         remainingTime = levelTimeLimit;
 
         if (puntoSpawn != null)
+            Teletransportar(puntoSpawn.position, puntoSpawn.rotation);
+
+        // LOAD: si se pulsó "Continuar", volver a la posición y al tiempo guardados
+        string escena = gameObject.scene.name;
+        if (GameSessionManager.Instance != null &&
+            GameSessionManager.Instance.TomarRestauracion(escena, out DatosRestauracion datos))
         {
-            controller.enabled = false;
-            transform.SetPositionAndRotation(puntoSpawn.position, puntoSpawn.rotation);
-            controller.enabled = true;
+            Teletransportar(datos.posicion, Quaternion.Euler(0f, datos.rotacionY, 0f));
+            if (datos.tiempoRestante > 0f) remainingTime = datos.tiempoRestante;
+            Debug.Log($"[4Die] Partida restaurada: posición {datos.posicion}, tiempo {remainingTime:F1}s, HP {state.currentHP:F0}.");
         }
+
+        temporizadorAutoguardado = intervaloAutoguardado;
+    }
+
+    private void Teletransportar(Vector3 posicion, Quaternion rotacion)
+    {
+        // El CharacterController ignora los cambios de posición mientras está activo
+        controller.enabled = false;
+        transform.SetPositionAndRotation(posicion, rotacion);
+        controller.enabled = true;
+    }
+
+    // ------------------------------------------------------------------ SAVE dentro del nivel
+
+    private void GuardarEstado()
+    {
+        if (GameSessionManager.Instance == null || !EstaActivo) return;
+        GameSessionManager.Instance.GuardarEstadoEnNivel(
+            gameObject.scene.name, transform.position, transform.eulerAngles.y, remainingTime);
+    }
+
+    private void OnApplicationQuit()
+    {
+        // Al cerrar el juego (o parar el Play en el Editor) se guarda el último estado
+        GuardarEstado();
     }
 
     private void ActivarModeloSeleccionado()
@@ -128,15 +164,20 @@ public class Laberinto3DController : MonoBehaviour
             return;
         }
 
+        // Guardado periódico de posición, vida y tiempo
+        temporizadorAutoguardado -= Time.deltaTime;
+        if (temporizadorAutoguardado <= 0f)
+        {
+            temporizadorAutoguardado = intervaloAutoguardado;
+            GuardarEstado();
+        }
+
         // Cuenta regresiva del laberinto
         remainingTime -= Time.deltaTime;
         if (remainingTime <= 0f)
         {
             remainingTime = 0f;
-            state.TakeDamage(state.currentHP);
-            ReproducirMuerte();
-            Debug.Log("<color=red>¡TIEMPO AGOTADO EN EL LABERINTO 3D!</color>");
-            ProgramarTransicion(nameof(VolverAlMenuPorDerrota), 2f);
+            RecibirDanio(state.currentHP, "EL TIEMPO");
             return;
         }
 
@@ -185,6 +226,9 @@ public class Laberinto3DController : MonoBehaviour
                 ApplyCrystalDamage(impactDamage);
                 // El golpe contra el cristal hace ruido: los enemigos cercanos vienen a investigar.
                 GameEvents.EmitirRuido(transform.position, radioRuidoImpacto);
+                // Efecto visual de esquirlas (lo dibuja PoolEsquirlasCristal con Object Pooling).
+                Renderer rendPared = hit.collider.GetComponent<Renderer>();
+                GameEvents.NotificarImpactoCristal(hit.point, hit.normal, rendPared != null ? rendPared.sharedMaterial : null);
             }
 
             isTouchingCrystal = true;
@@ -198,6 +242,7 @@ public class Laberinto3DController : MonoBehaviour
         {
             hasReachedGoal = true;
             Debug.Log($"<color=green>¡META ALCANZADA! Tiempo: {remainingTime:F1}s | HP: {state.currentHP:F1}</color>");
+            GameEvents.NotificarMetaAlcanzada(remainingTime);
             ProgramarTransicion(nameof(AvanzarARuleta), 1.5f);
         }
     }
@@ -216,10 +261,12 @@ public class Laberinto3DController : MonoBehaviour
         if (!EstaActivo) return;
 
         state.TakeDamage(cantidad);
+        GameEvents.NotificarJugadorDaniado(cantidad, state.currentHP, fuente);
         if (state.isEliminated)
         {
             ReproducirMuerte();
             Debug.Log($"<color=red>¡ELIMINADO POR {fuente}!</color>");
+            GameEvents.NotificarJugadorEliminado(fuente);
             ProgramarTransicion(nameof(VolverAlMenuPorDerrota), 2f);
         }
     }

@@ -23,6 +23,13 @@ public class SceneController : MonoBehaviour
         SceneManager.LoadScene("Nivel3_3D");
     }
 
+    // Botón "Continuar": retoma la última partida guardada (vida, secuelas y nivel)
+    public void ContinueRun()
+    {
+        if (GameSessionManager.Instance != null)
+            GameSessionManager.Instance.ContinuarPartida();
+    }
+
     public void QuitGame()
     {
         Application.Quit();

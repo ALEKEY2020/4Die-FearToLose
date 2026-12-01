@@ -23,12 +23,35 @@ public class MutualManager : MonoBehaviour
     private List<CardUI> cardUIs = new List<CardUI>();
     private float rivalEventTimer = 0f;
 
+    // Parpadeo rojo de la tarjeta del jugador al recibir daño (reacciona a GameEvents.OnJugadorDaniado)
+    private static readonly Color ColorTarjetaLocal = new Color(0.12f, 0.22f, 0.28f, 0.95f);
+    private static readonly Color ColorTarjetaRival = new Color(0.08f, 0.08f, 0.10f, 0.85f);
+    private static readonly Color ColorTarjetaDanio = new Color(0.65f, 0.08f, 0.08f, 0.95f);
+    private const float DuracionParpadeo = 0.3f;
+    private float parpadeoDanio = 0f;
+
     private class CardUI
     {
+        public Image background;
         public TextMeshProUGUI nameHpText;
         public Slider hpSlider;
         public Image fillImage;
         public TextMeshProUGUI statusText;
+    }
+
+    private void OnEnable()
+    {
+        GameEvents.OnJugadorDaniado += AlDaniarJugador;
+    }
+
+    private void OnDisable()
+    {
+        GameEvents.OnJugadorDaniado -= AlDaniarJugador;
+    }
+
+    private void AlDaniarJugador(float cantidad, float vidaRestante, string fuente)
+    {
+        if (cantidad > 0f) parpadeoDanio = DuracionParpadeo;
     }
 
     void Start()
@@ -78,13 +101,12 @@ public class MutualManager : MonoBehaviour
             Image cardBg = cardObj.GetComponent<Image>();
             if (cardBg != null)
             {
-                cardBg.color = (i == 0)
-                    ? new Color(0.12f, 0.22f, 0.28f, 0.95f)
-                    : new Color(0.08f, 0.08f, 0.10f, 0.85f);
+                cardBg.color = (i == 0) ? ColorTarjetaLocal : ColorTarjetaRival;
             }
 
             CardUI ui = new CardUI
             {
+                background = cardBg,
                 nameHpText = cardObj.transform.Find("TxtNombreHP").GetComponent<TextMeshProUGUI>(),
                 hpSlider = cardObj.transform.Find("BarraVida").GetComponent<Slider>(),
                 statusText = cardObj.transform.Find("TxtEstado").GetComponent<TextMeshProUGUI>()
@@ -96,6 +118,14 @@ public class MutualManager : MonoBehaviour
 
     void Update()
     {
+        // Parpadeo de daño en la tarjeta del jugador local
+        if (cardUIs.Count > 0 && cardUIs[0].background != null)
+        {
+            if (parpadeoDanio > 0f) parpadeoDanio -= Time.deltaTime;
+            float t = Mathf.Clamp01(parpadeoDanio / DuracionParpadeo);
+            cardUIs[0].background.color = Color.Lerp(ColorTarjetaLocal, ColorTarjetaDanio, t);
+        }
+
         // Mantener enlazada la referencia de memoria del jugador local
         if (allPlayers.Count > 0)
         {

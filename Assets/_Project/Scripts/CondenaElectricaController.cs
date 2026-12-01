@@ -161,7 +161,9 @@ public class CondenaElectricaController : MonoBehaviour
     private void RegisterQTEFailure(string reason)
     {
         currentErrors++;
+        float vidaAntes = state.currentHP;
         RecalculateWaterAndHealth();
+        GameEvents.NotificarJugadorDaniado(vidaAntes - state.currentHP, state.currentHP, "LA CONDENA ELÉCTRICA");
 
         Debug.Log($"<color=orange>{reason} Fallos: {currentErrors}/{maxAllowedErrors} (Agua: {waterLevel * 10f:F0}%)</color>");
 
@@ -175,6 +177,7 @@ public class CondenaElectricaController : MonoBehaviour
             }
             SetPlayerColor(Color.yellow);
             Debug.Log("<color=red>¡ELECTROCUTADO! Límite de errores alcanzado.</color>");
+            GameEvents.NotificarJugadorEliminado("LA CONDENA ELÉCTRICA");
             ProgramarRegresoMenu(2.5f);
             return;
         }

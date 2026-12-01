@@ -2,21 +2,26 @@ using System;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
+/// <summary>
+/// Event Manager central del juego (patrón Observador).
+/// Los sistemas no se conocen entre sí: quien produce algo lo ANUNCIA aquí y quien
+/// necesita reaccionar se SUSCRIBE (en OnEnable) y se desuscribe (en OnDisable).
+///
+/// Mapa de eventos (emisor → suscriptores):
+///   OnSolicitarCambioEscena  Niveles, Lobby            → GameSessionManager
+///   OnRuido                  Laberinto3DController     → PercepcionEnemigo
+///   OnEstadoEnemigoCambiado  EnemigoGuardianIA         → (depuración / HUD)
+///   OnJugadorDaniado         Laberinto3D, Condena      → MutualManager (parpadeo de tarjeta)
+///   OnJugadorEliminado       Laberinto3D, Condena      → GameSessionManager (cierra la partida guardada)
+///   OnMetaAlcanzada          Laberinto3DController     → (HUD / audio)
+///   OnImpactoCristal         Laberinto3DController     → PoolEsquirlasCristal (efecto con Object Pooling)
+///   OnPartidaGuardada        GameSessionManager        → (HUD / depuración)
+///   OnEstadoJugadoresActualizado  Ruleta               → (HUD)
+/// </summary>
 public static class GameEvents
 {
-    public static event Action OnEstadoJugadoresActualizado;
+    // ---------------------------------------------------------------- Flujo de escenas
     public static event Action<string> OnSolicitarCambioEscena;
-
-    /// <summary>Ruido en una posición con un radio de alcance (lo escuchan los enemigos).</summary>
-    public static event Action<Vector3, float> OnRuido;
-
-    /// <summary>Un enemigo cambió de estado en su FSM (nombre del enemigo, nombre del estado).</summary>
-    public static event Action<string, string> OnEstadoEnemigoCambiado;
-
-    public static void NotificarEstadoActualizado()
-    {
-        OnEstadoJugadoresActualizado?.Invoke();
-    }
 
     public static void SolicitarCambioEscena(string nombreEscena)
     {
@@ -28,13 +33,50 @@ public static class GameEvents
             SceneManager.LoadScene(nombreEscena);
     }
 
+    // ---------------------------------------------------------------- Jugador
+    /// <summary>(cantidad de daño, vida restante, fuente del daño)</summary>
+    public static event Action<float, float, string> OnJugadorDaniado;
+    /// <summary>(fuente que lo eliminó)</summary>
+    public static event Action<string> OnJugadorEliminado;
+    /// <summary>(tiempo restante al llegar)</summary>
+    public static event Action<float> OnMetaAlcanzada;
+    public static event Action OnEstadoJugadoresActualizado;
+
+    public static void NotificarJugadorDaniado(float cantidad, float vidaRestante, string fuente)
+        => OnJugadorDaniado?.Invoke(cantidad, vidaRestante, fuente);
+
+    public static void NotificarJugadorEliminado(string fuente)
+        => OnJugadorEliminado?.Invoke(fuente);
+
+    public static void NotificarMetaAlcanzada(float tiempoRestante)
+        => OnMetaAlcanzada?.Invoke(tiempoRestante);
+
+    public static void NotificarEstadoActualizado()
+        => OnEstadoJugadoresActualizado?.Invoke();
+
+    // ---------------------------------------------------------------- Entorno
+    /// <summary>(punto del impacto, normal de la superficie, material de la pared)</summary>
+    public static event Action<Vector3, Vector3, Material> OnImpactoCristal;
+
+    public static void NotificarImpactoCristal(Vector3 punto, Vector3 normal, Material material)
+        => OnImpactoCristal?.Invoke(punto, normal, material);
+
+    // ---------------------------------------------------------------- IA
+    /// <summary>Ruido en una posición con un radio de alcance (lo escuchan los enemigos).</summary>
+    public static event Action<Vector3, float> OnRuido;
+    /// <summary>Un enemigo cambió de estado en su FSM (nombre del enemigo, nombre del estado).</summary>
+    public static event Action<string, string> OnEstadoEnemigoCambiado;
+
     public static void EmitirRuido(Vector3 posicion, float radio)
-    {
-        OnRuido?.Invoke(posicion, radio);
-    }
+        => OnRuido?.Invoke(posicion, radio);
 
     public static void NotificarEstadoEnemigo(string enemigo, string estado)
-    {
-        OnEstadoEnemigoCambiado?.Invoke(enemigo, estado);
-    }
+        => OnEstadoEnemigoCambiado?.Invoke(enemigo, estado);
+
+    // ---------------------------------------------------------------- Persistencia
+    /// <summary>(nombre de la escena guardada)</summary>
+    public static event Action<string> OnPartidaGuardada;
+
+    public static void NotificarPartidaGuardada(string escena)
+        => OnPartidaGuardada?.Invoke(escena);
 }
