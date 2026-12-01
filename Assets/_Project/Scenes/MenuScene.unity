@@ -132,6 +132,7 @@ GameObject:
   - component: {fileID: 115089653}
   - component: {fileID: 115089652}
   - component: {fileID: 115089655}
+  - component: {fileID: 115089656}
   m_Layer: 5
   m_Name: Btn_Salir
   m_TagString: Untagged
@@ -257,6 +258,18 @@ MonoBehaviour:
   transitionSpeed: 15
   normalColor: {r: 0.13333334, g: 0.13333334, b: 0.13333334, a: 1}
   hoverColor: {r: 0.35537556, g: 0.6226415, b: 0.5724948, a: 1}
+--- !u!114 &115089656
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 115089650}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e2e3d123e4863235ba4bb836591eee64, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BotonSalir
 --- !u!1 &228181895
 GameObject:
   m_ObjectHideFlags: 0
@@ -800,6 +813,7 @@ GameObject:
   - component: {fileID: 484441584}
   - component: {fileID: 484441583}
   - component: {fileID: 484441586}
+  - component: {fileID: 484441587}
   m_Layer: 5
   m_Name: Btn_Opciones
   m_TagString: Untagged
@@ -925,6 +939,18 @@ MonoBehaviour:
   transitionSpeed: 15
   normalColor: {r: 0.13333334, g: 0.13333334, b: 0.13333334, a: 1}
   hoverColor: {r: 0.35686275, g: 0.62352943, b: 0.57254905, a: 1}
+--- !u!114 &484441587
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 484441581}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5e4f0e55c2f66225f863c215619a8006, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BotonOpciones
 --- !u!1 &832575517
 GameObject:
   m_ObjectHideFlags: 0

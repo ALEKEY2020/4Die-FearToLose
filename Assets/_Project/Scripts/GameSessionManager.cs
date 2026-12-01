@@ -147,7 +147,7 @@ public class GameSessionManager : MonoBehaviour
 
     public void CambiarEscena(string nombreEscena)
     {
-        SceneManager.LoadScene(nombreEscena);
+        InterfazGlobal.CargarEscena(nombreEscena);
     }
 
     // ------------------------------------------------------------------ Guardado automático (SAVE)
@@ -265,7 +265,7 @@ public class GameSessionManager : MonoBehaviour
         };
 
         Debug.Log($"[4Die] Continuando partida en '{prog.escenaActual}' (guardada {prog.fechaGuardado}).");
-        SceneManager.LoadScene(prog.escenaActual);
+        InterfazGlobal.CargarEscena(prog.escenaActual);
         return true;
     }
 

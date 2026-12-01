@@ -63,6 +63,9 @@ public class CondenaElectricaController : MonoBehaviour
     {
         if (Keyboard.current == null) return;
 
+        // Con el tiempo detenido (pausa o presentación de la prueba) no se leen teclas
+        if (Time.timeScale == 0f) return;
+
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         // Tecla 1: Mutilación de Mano (baja errores permitidos de 5 a 3)
         if (Keyboard.current.digit1Key.wasPressedThisFrame)
@@ -108,7 +111,9 @@ public class CondenaElectricaController : MonoBehaviour
         }
         else if (Keyboard.current.anyKey.wasPressedThisFrame)
         {
-            if (!Keyboard.current.digit1Key.wasPressedThisFrame &&
+            // Esc abre la pausa: no cuenta como tecla incorrecta
+            if (!Keyboard.current.escapeKey.wasPressedThisFrame &&
+                !Keyboard.current.digit1Key.wasPressedThisFrame &&
                 !Keyboard.current.digit2Key.wasPressedThisFrame &&
                 !Keyboard.current.digit0Key.wasPressedThisFrame)
             {
@@ -150,6 +155,7 @@ public class CondenaElectricaController : MonoBehaviour
 
             if (GameSessionManager.Instance != null)
                 GameSessionManager.Instance.RegistrarVictoriaYGuardar();
+            GameEvents.NotificarPruebaSuperada("CONDENA ELÉCTRICA");
 
             ProgramarRegresoMenu(2.5f);
             return;
