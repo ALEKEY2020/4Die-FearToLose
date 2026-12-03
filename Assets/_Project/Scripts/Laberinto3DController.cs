@@ -21,6 +21,12 @@ public class Laberinto3DController : MonoBehaviour
     [Tooltip("Radio del ruido que hace el golpe contra el cristal (lo oyen los enemigos).")]
     public float radioRuidoImpacto = 9f;
 
+    [Header("Reacción al daño")]
+    [Tooltip("Daño de un solo golpe a partir del cual siempre se ve la reacción (cristal, Guardián).")]
+    public float danioGolpeFuerte = 5f;
+    [Tooltip("Con daño continuo (zona tóxica, pegado al cristal), cada cuántos segundos se repite la reacción.")]
+    public float intervaloReaccionDanio = 1.2f;
+
     [Header("Guardado")]
     [Tooltip("Cada cuántos segundos se guarda la posición, vida y tiempo (además de al salir del juego).")]
     public float intervaloAutoguardado = 3f;
@@ -43,6 +49,9 @@ public class Laberinto3DController : MonoBehaviour
     private bool movidoPorPlataforma;
 
     private static readonly int AnimDie = Animator.StringToHash("Die");
+    private static readonly int AnimDanio = Animator.StringToHash("Danio");
+    private const string CapaDanio = "Danio"; // Capa del Animator que solo afecta al torso
+    private float proximaReaccionDanio;
 
     void Awake()
     {
@@ -255,6 +264,20 @@ public class Laberinto3DController : MonoBehaviour
             GameEvents.NotificarJugadorEliminado(fuente);
             ProgramarTransicion(nameof(VolverAlMenuPorDerrota), 2f);
         }
+        else
+        {
+            ReproducirReaccionDanio(cantidad);
+        }
+    }
+
+    /// <summary>Se encoge de dolor sin dejar de moverse. El daño continuo llega cada frame, así que se espacia.</summary>
+    private void ReproducirReaccionDanio(float cantidad)
+    {
+        if (cantidad < danioGolpeFuerte && Time.time < proximaReaccionDanio) return;
+        proximaReaccionDanio = Time.time + intervaloReaccionDanio;
+
+        Animator animator = GetComponent<Animator>();
+        if (animator != null && TieneParametro(animator, AnimDanio)) animator.SetTrigger(AnimDanio);
     }
 
     private void ReproducirMuerte()
@@ -275,7 +298,12 @@ public class Laberinto3DController : MonoBehaviour
         // El Avatar lo asigna CargadorPersonaje3D; aquí solo se usa el Animator del jugador
         Animator animatorPrincipal = GetComponent<Animator>();
         if (animatorPrincipal != null && TieneParametro(animatorPrincipal, AnimDie))
+        {
+            // Que una reacción a medias no tape la caída
+            int capa = animatorPrincipal.GetLayerIndex(CapaDanio);
+            if (capa >= 0) animatorPrincipal.SetLayerWeight(capa, 0f);
             animatorPrincipal.SetTrigger(AnimDie);
+        }
         else
             Debug.LogWarning("[4Die] El Animator del jugador no tiene el trigger 'Die'. Revisa 4Die > Animaciones > Revisar animacion de muerte ahora.");
     }
