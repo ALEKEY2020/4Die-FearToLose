@@ -8,7 +8,7 @@ public class GeneradorTexturaBaldosa : EditorWindow
     public static void GenerarBaldosaSucia()
     {
         int size = 1024;
-        int tilesPerSide = 4; // 4x4 baldosas por repetici髇
+        int tilesPerSide = 4; // 4x4 baldosas por repetici贸n
         float tileSize = (float)size / tilesPerSide;
 
         string dirMaterials = "Assets/_Project/Materials";
@@ -23,7 +23,7 @@ public class GeneradorTexturaBaldosa : EditorWindow
         Color baseTileLight = new Color(0.76f, 0.75f, 0.71f);   // Baldosa clara envejecida
         Color groutDark = new Color(0.20f, 0.19f, 0.17f);       // Junta oscura sucia
         Color grimeColor = new Color(0.32f, 0.30f, 0.24f);      // Suciedad / tierra
-        Color mossTint = new Color(0.24f, 0.28f, 0.20f);        // Humedad / verd韓
+        Color mossTint = new Color(0.24f, 0.28f, 0.20f);        // Humedad / verd铆n
 
         float seed = 42.7f;
 
@@ -37,7 +37,7 @@ public class GeneradorTexturaBaldosa : EditorWindow
                 float localX = (x % tileSize) / tileSize;
                 float localY = (y % tileSize) / tileSize;
 
-                // Variaci髇 sutil de tono por cada baldosa individual
+                // Variaci贸n sutil de tono por cada baldosa individual
                 float tileHash = Mathf.PerlinNoise(tx * 13.7f + seed, ty * 29.3f + seed);
                 Color tileColor = baseTileLight * Mathf.Lerp(0.88f, 1.05f, tileHash);
 
@@ -54,7 +54,7 @@ public class GeneradorTexturaBaldosa : EditorWindow
                 float crackLine = Mathf.Abs(crackNoise - 0.5f);
                 bool hasCrack = (tileHash > 0.55f) && (crackLine < 0.008f);
 
-                // Manchas grandes de suciedad y humedad (seamless usando coordenadas peri骴icas)
+                // Manchas grandes de suciedad y humedad (seamless usando coordenadas peri贸dicas)
                 float nx = (float)x / size;
                 float ny = (float)y / size;
                 float macroGrime = SeamlessNoise(nx, ny, 4f, seed);
@@ -68,9 +68,9 @@ public class GeneradorTexturaBaldosa : EditorWindow
                 finalColor = Color.Lerp(finalColor, mossTint, mossFactor * 0.45f);
 
                 float heightVal = 0.85f - dirtFactor * 0.15f + (microGrime - 0.5f) * 0.08f;
-                float smoothVal = Mathf.Lerp(0.32f, 0.08f, dirtFactor); // Polvo opaco vs cer醡ica gastada
+                float smoothVal = Mathf.Lerp(0.32f, 0.08f, dirtFactor); // Polvo opaco vs cer谩mica gastada
                 if (mossFactor > 0.35f)
-                    smoothVal = Mathf.Lerp(smoothVal, 0.58f, mossFactor); // Zona h鷐eda refleja m醩
+                    smoothVal = Mathf.Lerp(smoothVal, 0.58f, mossFactor); // Zona h煤meda refleja m谩s
 
                 // Aplicar junta entre baldosas
                 if (minDistEdge < borderWidth)
@@ -146,7 +146,7 @@ public class GeneradorTexturaBaldosa : EditorWindow
         Debug.Log($"<color=green>Material creado en {matPath}</color>");
     }
 
-    // Ruido Perlin peri骴ico para que el tiling no marque costuras visibles
+    // Ruido Perlin peri贸dico para que el tiling no marque costuras visibles
     private static float SeamlessNoise(float u, float v, float scale, float offset)
     {
         float x = u * scale;

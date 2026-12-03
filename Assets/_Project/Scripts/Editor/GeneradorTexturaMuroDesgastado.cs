@@ -17,9 +17,9 @@ public class GeneradorTexturaMuroDesgastado : EditorWindow
         Texture2D heightMap = new Texture2D(size, size, TextureFormat.RGBA32, true);
         Texture2D smoothnessMap = new Texture2D(size, size, TextureFormat.RGBA32, true);
 
-        // Tonos opacos y sucios de f醔rica abandonada
+        // Tonos opacos y sucios de f谩brica abandonada
         Color plasterFaded = new Color(0.56f, 0.54f, 0.48f);   // Revoque viejo descolorido
-        Color concreteRaw = new Color(0.27f, 0.26f, 0.24f);    // Hormig髇 / bloque oscuro expuesto
+        Color concreteRaw = new Color(0.27f, 0.26f, 0.24f);    // Hormig贸n / bloque oscuro expuesto
         Color grimeDark = new Color(0.12f, 0.11f, 0.10f);      // Mugre profunda y manchas negras
         Color dampGreen = new Color(0.19f, 0.23f, 0.17f);      // Humedad / moho apagado
         Color rustStreak = new Color(0.34f, 0.20f, 0.14f);     // Chorreado oxidado sutil
@@ -33,7 +33,7 @@ public class GeneradorTexturaMuroDesgastado : EditorWindow
                 float u = (float)x / size;
                 float v = (float)y / size;
 
-                // Capas de desgaste (peri骴icas para repetir sin costura)
+                // Capas de desgaste (peri贸dicas para repetir sin costura)
                 float patchMask = SeamlessNoise(u, v, 3.5f, seed);
                 float fineGrain = SeamlessNoise(u, v, 22f, seed + 19f);
                 float dampMask = SeamlessNoise(u, v, 2.2f, seed + 41f);
@@ -57,7 +57,7 @@ public class GeneradorTexturaMuroDesgastado : EditorWindow
 
                 Color col = Color.Lerp(plasterFaded, concreteRaw, peelFactor);
 
-                // Borde oscuro en el desconch髇 para dar grosor al revoque ca韉o
+                // Borde oscuro en el desconch贸n para dar grosor al revoque ca铆do
                 float peelEdge = Mathf.Exp(-Mathf.Pow((patchMask - peelThreshold) * 26f, 2f));
                 col = Color.Lerp(col, grimeDark, peelEdge * 0.65f);
 
@@ -73,7 +73,7 @@ public class GeneradorTexturaMuroDesgastado : EditorWindow
                 // Aplicar grietas oscuras
                 col = Color.Lerp(col, grimeDark * 0.55f, crackStrength * 0.9f);
 
-                // Relieve (HeightMap): revoque m醩 alto que el desconch髇 y las grietas
+                // Relieve (HeightMap): revoque m谩s alto que el desconch贸n y las grietas
                 float hVal = Mathf.Lerp(0.78f, 0.32f, peelFactor);
                 hVal += peelEdge * 0.14f;
                 hVal += (fineGrain - 0.5f) * 0.14f;
