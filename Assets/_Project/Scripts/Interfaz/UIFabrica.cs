@@ -20,8 +20,11 @@ public static class UIFabrica
     /// <summary>Entrada TMP con las mismas fuentes del resto de la interfaz.</summary>
     public static TMP_InputField CrearEntrada(string nombre, Transform padre, string placeholder)
     {
-        Image fondo = CrearImagen(nombre, padre, new Color(0.12f, 0.12f, 0.14f, 1f));
+        Image fondo = CrearImagen(nombre, padre, new Color(0.26f, 0.26f, 0.3f, 1f));
         AsignarAlto(fondo.gameObject, 54f);
+        Outline borde = fondo.gameObject.AddComponent<Outline>(); // Que se distinga de los botones
+        borde.effectColor = Config.colorAcento;
+        borde.effectDistance = new Vector2(2f, 2f);
         RectTransform viewport = CrearPantallaCompleta("Viewport", fondo.transform);
         viewport.offsetMin = new Vector2(12f, 4f);
         viewport.offsetMax = new Vector2(-12f, -4f);
@@ -32,7 +35,7 @@ public static class UIFabrica
         texto.rectTransform.anchorMin = Vector2.zero;
         texto.rectTransform.anchorMax = Vector2.one;
         texto.rectTransform.offsetMin = texto.rectTransform.offsetMax = Vector2.zero;
-        TextMeshProUGUI pista = CrearTexto("Placeholder", viewport, placeholder, 24f, false, Color.gray);
+        TextMeshProUGUI pista = CrearTexto("Placeholder", viewport, placeholder, 24f, false, new Color(0.82f, 0.82f, 0.85f));
         pista.rectTransform.anchorMin = Vector2.zero;
         pista.rectTransform.anchorMax = Vector2.one;
         pista.rectTransform.offsetMin = pista.rectTransform.offsetMax = Vector2.zero;

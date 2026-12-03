@@ -210,9 +210,9 @@ public class LobbyInterfaz : MonoBehaviour
 
         RectTransform formulario = BloqueVertical("FormularioConexion", panel, 178f, 8f);
         formularioConexion = formulario.gameObject;
-        campoCodigo = UIFabrica.CrearEntrada("CodigoInvitacion", formulario, "Código de invitación");
         btnCrearSala = BotonOnline("CrearSala", formulario, "CREAR SALA", () => { _ = online.CreateAsync(); }, 54f);
-        btnUnirse = BotonOnline("Unirse", formulario, "UNIRSE CON CÓDIGO", () => { _ = online.JoinAsync(campoCodigo.text); }, 54f);
+        campoCodigo = UIFabrica.CrearEntrada("CodigoInvitacion", formulario, "Escribe aquí el código");
+        btnUnirse = BotonOnline("Unirse", formulario, "UNIRSE CON CÓDIGO", UnirseConCodigo, 54f);
 
         RectTransform compartir = BloqueVertical("InvitacionSala", panel, 150f, 8f);
         invitacion = compartir.gameObject;
@@ -360,6 +360,13 @@ public class LobbyInterfaz : MonoBehaviour
         if (online == null || online.Busy || online.Starting) return;
         if (selector != null) selector.SeleccionarPorIndice(indice);
         else online.SelectCharacter(indice);
+    }
+
+    private void UnirseConCodigo()
+    {
+        // Sin código no se puede entrar: llevar al jugador al campo donde se escribe
+        if (string.IsNullOrWhiteSpace(campoCodigo.text)) campoCodigo.ActivateInputField();
+        _ = online.JoinAsync(campoCodigo.text);
     }
 
     private void CopiarCodigo()
