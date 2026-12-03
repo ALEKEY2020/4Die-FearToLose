@@ -1,5 +1,11 @@
 # 4Die: Fear to Lose
 
+La primera etapa online integra el menú y lobby originales con **Sessions, Relay y Netcode
+for GameObjects**, para 2–4 participantes con selección de personaje y estado Listo.
+El modo individual conserva su recorrido. La transición online llega a una vista de
+comprobación en `Nivel3_3D`; su gameplay cooperativo queda para la siguiente etapa.
+Consulta [la guía de implementación y pruebas](GUIA_MULTIJUGADOR_4DIE.md).
+
 **4Die: Fear to Lose** es un proyecto de videojuego competitivo diseñado para 4 jugadores, donde la rivalidad directa. la tensión constante y las traiciones entre amigos son los pilares de la experiencia. 
 
 ## 🕹️ Minijuegos y Mecánicas

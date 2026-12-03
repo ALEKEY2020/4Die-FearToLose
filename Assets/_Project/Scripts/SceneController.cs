@@ -3,6 +3,24 @@ using UnityEngine.SceneManagement;
 
 public class SceneController : MonoBehaviour
 {
+    private void Start()
+    {
+        // Se añade en ejecución: no altera los botones ni las referencias de MenuScene.
+        if (gameObject.scene.name != "MenuScene") return;
+        foreach (UnityEngine.UI.Button button in FindObjectsByType<UnityEngine.UI.Button>())
+        {
+            if (button.name != "Btn_Jugar") continue;
+            if (button.transform.parent.Find("BtnMultijugador") != null) return;
+            var online = UIFabrica.CrearBoton("BtnMultijugador", button.transform.parent,
+                "MULTIJUGADOR 2–4", FourDie.Multiplayer.CoopSessionMenu.OpenOnlineLobby);
+            var rect = (RectTransform)online.transform;
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1f, 0f);
+            rect.sizeDelta = new Vector2(440f, 74f);
+            rect.anchoredPosition = new Vector2(-60f, 60f);
+            break;
+        }
+    }
+
     public void LoadMenuLobby()
     {
         InterfazGlobal.CargarEscena("MenuLobby");

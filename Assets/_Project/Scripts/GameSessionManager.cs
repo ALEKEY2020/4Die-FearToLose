@@ -177,6 +177,8 @@ public class GameSessionManager : MonoBehaviour
 
     private void Guardar(string escena, bool conPosicion, Vector3 posicion, float rotacionY, float tiempoRestante)
     {
+        // El lobby y la vista de carga online no sobrescriben la partida individual.
+        if (FourDie.Multiplayer.CoopSessionMenu.OnlineLobbyEnabled) return;
         ProgresoGuardado prog = CargarProgreso();
         prog.hayPartidaEnCurso = true;
         prog.escenaActual = escena;

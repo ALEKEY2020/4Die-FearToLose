@@ -54,6 +54,7 @@ public class MenuPausa : MonoBehaviour
 
     private bool PuedePausar()
     {
+        if (FourDie.Multiplayer.CoopSessionMenu.OnlineLobbyEnabled) return false;
         if (interfaz.Ocupada) return false;
         string escena = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
         return Array.IndexOf(escenasConPausa, escena) >= 0;
@@ -61,6 +62,7 @@ public class MenuPausa : MonoBehaviour
 
     public void Pausar()
     {
+        if (FourDie.Multiplayer.CoopSessionMenu.OnlineLobbyEnabled) return;
         UIFabrica.AsegurarEventSystem();
         raiz.SetActive(true);
         Abierto = true;
@@ -97,6 +99,11 @@ public class MenuPausa : MonoBehaviour
 
     private void SalirAlMenu()
     {
+        if (FourDie.Multiplayer.CoopSessionMenu.OnlineLobbyEnabled)
+        {
+            _ = FourDie.Multiplayer.CoopSessionMenu.Instance.ExitToMenuAsync();
+            return;
+        }
         // El tiempo se restaura dentro de la transición; Laberinto3DController guarda la partida al descargarse.
         InterfazGlobal.CargarEscena("MenuScene");
     }

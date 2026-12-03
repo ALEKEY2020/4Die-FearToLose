@@ -6,6 +6,7 @@ using UnityEngine.SceneManagement;
 using Unity.Netcode;
 using Unity.Netcode.Components;
 using Unity.Netcode.Transports.UTP;
+using System.Linq;
 
 namespace FourDie.Multiplayer.Editor
 {
@@ -74,7 +75,10 @@ namespace FourDie.Multiplayer.Editor
 
             string path = Root + "/Generated/CoopPrototype.unity";
             EditorSceneManager.SaveScene(scene, path);
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(path, true) };
+            // Conservar el orden y el estado de todas las escenas existentes.
+            if (!EditorBuildSettings.scenes.Any(entry => entry.path == path))
+                EditorBuildSettings.scenes = EditorBuildSettings.scenes
+                    .Concat(new[] { new EditorBuildSettingsScene(path, true) }).ToArray();
             AssetDatabase.SaveAssets();
             EditorUtility.DisplayDialog("4Die", "Escena generada en " + path + ".\nEsta copia está aislada de MenuScene y MenuLobby.", "OK");
         }

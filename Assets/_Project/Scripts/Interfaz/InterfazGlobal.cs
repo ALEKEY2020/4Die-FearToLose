@@ -167,6 +167,13 @@ public class InterfazGlobal : MonoBehaviour
     /// <summary>Carga una escena con fundido a negro. Úsalo en lugar de SceneManager.LoadScene.</summary>
     public static void CargarEscena(string nombre)
     {
+        // Una sesión activa cambia sus escenas compartidas únicamente mediante NGO.
+        if (FourDie.Multiplayer.CoopSessionMenu.OnlineLobbyEnabled &&
+            FourDie.Multiplayer.CoopSessionMenu.Instance.HasSession)
+        {
+            Debug.LogWarning("[4Die] Sal de la sesión antes de realizar una carga local de escena.");
+            return;
+        }
         if (Instancia == null)
         {
             SceneManager.LoadScene(nombre);
@@ -212,7 +219,7 @@ public class InterfazGlobal : MonoBehaviour
 
     private IEnumerator Entrar(string nombre)
     {
-        if (Presentaciones.TryGetValue(nombre, out Presentacion p))
+        if (!FourDie.Multiplayer.CoopSessionMenu.OnlineLobbyEnabled && Presentaciones.TryGetValue(nombre, out Presentacion p))
         {
             // Tiempo detenido mientras se lee el título: el cronómetro del nivel no corre
             MostrandoPresentacion = true;
