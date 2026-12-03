@@ -107,7 +107,8 @@ public class ConfigurarAnimacionMuerte : AssetPostprocessor
             foreach (string guid in AssetDatabase.FindAssets("t:AnimatorController", new[] { CarpetaProyecto }))
             {
                 var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(AssetDatabase.GUIDToAssetPath(guid));
-                if (controller != null && AsegurarEstadoMuerte(controller, clip))
+                if (controller == null || controller.name == ConfigurarModeloGuardian.NombreController) continue; // El Guardián no muere
+                if (AsegurarEstadoMuerte(controller, clip))
                     cambios.Add($"estado Die en {controller.name}");
             }
 
