@@ -14,6 +14,11 @@ public class RuletaCastigoController : MonoBehaviour
     public Key teclaInteraccion = Key.E;
     public float tiempoLimiteRuleta = 45f;
 
+    [Header("Cámara y Sensibilidad en Ruleta")]
+    public CamaraTerceraPersonaLaberinto camaraRuleta;
+    [Range(0.02f, 1.5f)]
+    public float sensibilidadCamara = 0.18f;
+
     [Header("Referencias de la Ruleta 3D")]
     public Transform wheelDisc;
     public Vector3 ejeRotacion = new Vector3(0f, 1f, 0f);
@@ -81,11 +86,13 @@ public class RuletaCastigoController : MonoBehaviour
         tiempoLimiteRuleta = 45f;
         tiempoRestante = tiempoLimiteRuleta;
 
-            if (jugador == null)
+        if (jugador == null)
         {
             GameObject playerObj = GameObject.FindGameObjectWithTag("Player");
             if (playerObj != null) jugador = playerObj.transform;
         }
+
+        AplicarSensibilidadCamara();
 
         Laberinto3DController labResidual = FindFirstObjectByType<Laberinto3DController>();
         if (labResidual != null) labResidual.enabled = false;
@@ -100,6 +107,30 @@ public class RuletaCastigoController : MonoBehaviour
 
         if (resultText != null)
             resultText.text = "";
+    }
+
+    private void AplicarSensibilidadCamara()
+    {
+        if (camaraRuleta == null && Camera.main != null)
+        {
+            camaraRuleta = Camera.main.GetComponent<CamaraTerceraPersonaLaberinto>();
+        }
+
+        if (camaraRuleta != null)
+        {
+            if (camaraRuleta.objetivo == null && jugador != null)
+                camaraRuleta.objetivo = jugador;
+
+            camaraRuleta.sensibilidadMouse = sensibilidadCamara;
+        }
+    }
+
+    private void OnValidate()
+    {
+        if (camaraRuleta != null)
+        {
+            camaraRuleta.sensibilidadMouse = sensibilidadCamara;
+        }
     }
 
     private void GenerarEtiquetasEnDisco3D()

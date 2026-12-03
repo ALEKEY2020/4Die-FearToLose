@@ -13,9 +13,9 @@ public class Laberinto3DController : MonoBehaviour
     public PlayerState state = new PlayerState();
 
     [Header("Reglas y Castigo del Laberinto")]
-    public float levelTimeLimit = 25f;
+    public float levelTimeLimit = 120f;
     public float impactDamage = 12f;           // Golpe seco al tocar pared de cristal
-    public float damagePerSecond = 15f;        // Daño continuo por segundo pegado
+    public float damagePerSecond = 10f;        // Daño continuo por segundo pegado
     [Range(0.1f, 1f)]
     public float crystalFrictionMultiplier = 0.45f;
     [Tooltip("Radio del ruido que hace el golpe contra el cristal (lo oyen los enemigos).")]
