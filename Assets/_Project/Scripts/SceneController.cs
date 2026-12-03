@@ -21,9 +21,10 @@ public class SceneController : MonoBehaviour
         }
     }
 
+    // Botón "Jugar": el video de introducción (se puede omitir) y después el lobby
     public void LoadMenuLobby()
     {
-        InterfazGlobal.CargarEscena("MenuLobby");
+        VideoIntro.Reproducir(() => InterfazGlobal.CargarEscena("MenuLobby"));
     }
 
     public void LoadMainMenu()
