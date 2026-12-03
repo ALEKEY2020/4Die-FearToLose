@@ -3,6 +3,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using FourDie.Multiplayer;
 
 /// <summary>
 /// Interfaz de la Sala de Contención (MenuLobby): expediente del personaje elegido (datos del GDD),
@@ -57,6 +58,23 @@ public class LobbyInterfaz : MonoBehaviour
     private Button btnComenzar, btnVolver;
     private Coroutine animacion;
     private bool saliendo;
+    private CoopSessionMenu online;
+    private TMP_InputField campoCodigo;
+    private TextMeshProUGUI txtSala, txtConexion, txtCodigo, txtContador, txtResumenListos;
+    private TextMeshProUGUI txtPersonajeLocal, txtRequisitoInicio, txtBotonListo, txtBotonCopiar, txtBotonInicio;
+    private GameObject formularioConexion, invitacion;
+    private CanvasGroup grupoInicioOnline;
+    private Button btnCrearSala, btnUnirse, btnListo, btnCopiar;
+    private readonly Button[] botonesPersonaje = new Button[3];
+    private readonly Outline[] bordesPersonaje = new Outline[3];
+    private readonly TarjetaLobby[] tarjetas = new TarjetaLobby[CoopLobbyState.MaxPlayers];
+    private float copiadoHasta;
+
+    private sealed class TarjetaLobby
+    {
+        public Image fondo, franjaLocal, insigniaEstado;
+        public TextMeshProUGUI nombre, rol, personaje, estado;
+    }
 
     private void Start()
     {
@@ -65,6 +83,14 @@ public class LobbyInterfaz : MonoBehaviour
 
         OcultarBotonAntiguo();
         Construir();
+
+        if (CoopSessionMenu.OnlineLobbyEnabled)
+        {
+            online = CoopSessionMenu.Instance;
+            ConstruirOnline();
+            online.Changed += ActualizarOnline;
+            ActualizarOnline();
+        }
 
         if (selector != null)
         {
@@ -75,6 +101,7 @@ public class LobbyInterfaz : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (online != null) online.Changed -= ActualizarOnline;
         if (selector != null) selector.OnSeleccionCambiada -= MostrarExpediente;
     }
 
@@ -99,6 +126,8 @@ public class LobbyInterfaz : MonoBehaviour
         escalador.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         escalador.referenceResolution = new Vector2(1920f, 1080f);
         escalador.matchWidthOrHeight = 0.5f;
+        // En online mantener espacio para ambos paneles también en pantallas 4:3 o ultrapanorámicas.
+        if (CoopSessionMenu.OnlineLobbyEnabled) escalador.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
         goCanvas.AddComponent<GraphicRaycaster>();
         UIFabrica.AsegurarEventSystem();
 
@@ -129,7 +158,9 @@ public class LobbyInterfaz : MonoBehaviour
 
         // --- Ayuda de controles (abajo al centro, pequeña)
         TextMeshProUGUI ayuda = UIFabrica.CrearTexto("Ayuda", goCanvas.transform,
-            "A / D  o  clic para elegir      ·      Enter para comenzar", 22f, false, new Color(0.6f, 0.6f, 0.6f));
+            CoopSessionMenu.OnlineLobbyEnabled
+                ? "A / D o clic para elegir · Cambiar personaje desmarca Listo"
+                : "A / D  o  clic para elegir      ·      Enter para comenzar", 22f, false, new Color(0.6f, 0.6f, 0.6f));
         ayuda.rectTransform.anchorMin = ayuda.rectTransform.anchorMax = new Vector2(0.5f, 0f);
         ayuda.rectTransform.sizeDelta = new Vector2(900f, 40f);
         ayuda.rectTransform.anchoredPosition = new Vector2(0f, 40f);
@@ -170,6 +201,256 @@ public class LobbyInterfaz : MonoBehaviour
 
     // ------------------------------------------------------------------ Comportamiento
 
+    private void ConstruirOnline()
+    {
+        // Paneles laterales: conservan libre el expediente central y los modelos de la escena.
+        RectTransform panel = CrearPanelOnline("PanelConexionOnline", false, 716f);
+        TextoOnline("TituloOnline", panel, "COOPERATIVO ONLINE", 30f, 42f, true);
+        txtSala = TextoOnline("Sala", panel, "", 21f, 36f);
+
+        RectTransform formulario = BloqueVertical("FormularioConexion", panel, 178f, 8f);
+        formularioConexion = formulario.gameObject;
+        campoCodigo = UIFabrica.CrearEntrada("CodigoInvitacion", formulario, "Código de invitación");
+        btnCrearSala = BotonOnline("CrearSala", formulario, "CREAR SALA", () => { _ = online.CreateAsync(); }, 54f);
+        btnUnirse = BotonOnline("Unirse", formulario, "UNIRSE CON CÓDIGO", () => { _ = online.JoinAsync(campoCodigo.text); }, 54f);
+
+        RectTransform compartir = BloqueVertical("InvitacionSala", panel, 150f, 8f);
+        invitacion = compartir.gameObject;
+        TextoOnline("EtiquetaCodigo", compartir, "CÓDIGO DE LA SALA", 20f, 22f);
+        txtCodigo = TextoOnline("CodigoSala", compartir, "", 46f, 56f);
+        txtCodigo.characterSpacing = 5f;
+        txtCodigo.textWrappingMode = TextWrappingModes.NoWrap;
+        txtCodigo.enableAutoSizing = true;
+        txtCodigo.fontSizeMin = 24f;
+        txtCodigo.fontSizeMax = 46f;
+        btnCopiar = BotonOnline("CopiarCodigo", compartir, "COPIAR CÓDIGO", CopiarCodigo, 48f);
+        txtBotonCopiar = btnCopiar.GetComponentInChildren<TextMeshProUGUI>();
+
+        TextoOnline("EtiquetaPersonaje", panel, "TU PERSONAJE", 22f, 24f);
+        RectTransform opciones = UIFabrica.CrearRect("SelectorPersonajeOnline", panel);
+        UIFabrica.AsignarAlto(opciones.gameObject, 50f);
+        var horizontal = opciones.gameObject.AddComponent<HorizontalLayoutGroup>();
+        horizontal.spacing = 8f;
+        horizontal.childControlWidth = horizontal.childControlHeight = true;
+        horizontal.childForceExpandWidth = true;
+        horizontal.childForceExpandHeight = false;
+        for (int i = 0; i < botonesPersonaje.Length; i++)
+        {
+            int indice = i;
+            botonesPersonaje[i] = BotonOnline("Personaje_" + i, opciones,
+                LobbyCharacterSelector.Nombres[i].Split(' ')[0], () => ElegirPersonajeOnline(indice), 50f);
+            var layout = botonesPersonaje[i].GetComponent<LayoutElement>();
+            layout.minWidth = 0f;
+            layout.preferredWidth = 100f;
+            layout.flexibleWidth = 1f;
+            botonesPersonaje[i].GetComponentInChildren<TextMeshProUGUI>().fontSize = 20f;
+            bordesPersonaje[i] = botonesPersonaje[i].gameObject.AddComponent<Outline>();
+            bordesPersonaje[i].effectColor = ConfigInterfaz.Actual.colorAcento;
+            bordesPersonaje[i].effectDistance = new Vector2(2f, 2f);
+        }
+        txtPersonajeLocal = TextoOnline("PersonajeLocal", panel, "", 22f, 54f);
+        txtConexion = TextoOnline("EstadoConexion", panel, "", 20f, 100f);
+        txtConexion.enableAutoSizing = true;
+        txtConexion.fontSizeMin = 16f;
+        txtConexion.fontSizeMax = 20f;
+
+        RectTransform roster = CrearPanelOnline("RosterOnline", true, 744f);
+        txtContador = TextoOnline("ContadorJugadores", roster, "", 30f, 40f, true);
+        txtResumenListos = TextoOnline("ResumenListos", roster, "", 22f, 44f);
+        RectTransform filas = BloqueVertical("TarjetasJugadores", roster, 400f, 8f);
+        // Cuatro tarjetas reutilizables; las plazas vacías se limpian al salir un participante.
+        for (int i = 0; i < tarjetas.Length; i++) tarjetas[i] = CrearTarjeta(filas, i);
+        btnListo = BotonOnline("Listo", roster, "MARCAR LISTO", online.ToggleReady, 56f);
+        txtBotonListo = btnListo.GetComponentInChildren<TextMeshProUGUI>();
+        txtRequisitoInicio = TextoOnline("RequisitoInicio", roster, "", 20f, 64f);
+        txtBotonInicio = btnComenzar.GetComponentInChildren<TextMeshProUGUI>();
+        grupoInicioOnline = btnComenzar.gameObject.AddComponent<CanvasGroup>();
+    }
+
+    private RectTransform CrearPanelOnline(string nombre, bool derecha, float alto)
+    {
+        RectTransform panel = UIFabrica.CrearPanelVertical(nombre, btnVolver.transform.parent,
+            new Vector2(400f, alto), 12f);
+        panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(derecha ? 1f : 0f, 1f);
+        panel.anchoredPosition = new Vector2(derecha ? -24f : 24f, -150f);
+        var layout = panel.GetComponent<VerticalLayoutGroup>();
+        layout.padding = new RectOffset(20, 20, 24, 20);
+        layout.childControlHeight = true; // Respetar los altos definidos con LayoutElement.
+        return panel;
+    }
+
+    private static RectTransform BloqueVertical(string nombre, Transform padre, float alto, float espacio)
+    {
+        RectTransform bloque = UIFabrica.CrearRect(nombre, padre);
+        UIFabrica.AsignarAlto(bloque.gameObject, alto);
+        var layout = bloque.gameObject.AddComponent<VerticalLayoutGroup>();
+        layout.spacing = espacio;
+        layout.childControlWidth = true;
+        layout.childControlHeight = true;
+        layout.childForceExpandWidth = true;
+        layout.childForceExpandHeight = false;
+        return bloque;
+    }
+
+    private static TextMeshProUGUI TextoOnline(string nombre, Transform padre, string texto, float tamano, float alto, bool titulo = false)
+    {
+        var etiqueta = UIFabrica.CrearTexto(nombre, padre, texto, tamano, titulo);
+        etiqueta.overflowMode = TextOverflowModes.Ellipsis;
+        UIFabrica.AsignarAlto(etiqueta.gameObject, alto);
+        return etiqueta;
+    }
+
+    private static Button BotonOnline(string nombre, Transform padre, string texto, UnityEngine.Events.UnityAction accion, float alto)
+    {
+        Button boton = UIFabrica.CrearBoton(nombre, padre, texto, accion, alto);
+        var etiqueta = boton.GetComponentInChildren<TextMeshProUGUI>();
+        etiqueta.fontSize = 24f;
+        etiqueta.textWrappingMode = TextWrappingModes.NoWrap;
+        return boton;
+    }
+
+    private static TextMeshProUGUI TextoTarjeta(string nombre, Transform padre, float tamano,
+        Vector2 ancla, Vector2 posicion, Vector2 dimensiones)
+    {
+        var texto = UIFabrica.CrearTexto(nombre, padre, "", tamano);
+        var rect = texto.rectTransform;
+        rect.anchorMin = rect.anchorMax = rect.pivot = ancla;
+        rect.anchoredPosition = posicion;
+        rect.sizeDelta = dimensiones;
+        texto.alignment = ancla.x == 0f ? TextAlignmentOptions.MidlineLeft : TextAlignmentOptions.MidlineRight;
+        texto.textWrappingMode = TextWrappingModes.NoWrap;
+        texto.overflowMode = TextOverflowModes.Ellipsis;
+        return texto;
+    }
+
+    private static TarjetaLobby CrearTarjeta(Transform padre, int indice)
+    {
+        var tarjeta = new TarjetaLobby();
+        tarjeta.fondo = UIFabrica.CrearImagen("Jugador_" + (indice + 1), padre, ConfigInterfaz.Actual.colorPanel);
+        UIFabrica.AsignarAlto(tarjeta.fondo.gameObject, 94f);
+        tarjeta.franjaLocal = UIFabrica.CrearImagen("IndicadorLocal", tarjeta.fondo.transform, ConfigInterfaz.Actual.colorAcento);
+        var franja = tarjeta.franjaLocal.rectTransform;
+        franja.anchorMin = Vector2.zero;
+        franja.anchorMax = new Vector2(0f, 1f);
+        franja.pivot = new Vector2(0f, 0.5f);
+        franja.sizeDelta = new Vector2(4f, 0f);
+        franja.anchoredPosition = Vector2.zero;
+        tarjeta.nombre = TextoTarjeta("NombreJugador", tarjeta.fondo.transform, 22f,
+            new Vector2(0f, 1f), new Vector2(14f, -8f), new Vector2(230f, 30f));
+        tarjeta.nombre.fontStyle = FontStyles.Bold;
+        tarjeta.rol = TextoTarjeta("RolHost", tarjeta.fondo.transform, 18f,
+            Vector2.one, new Vector2(-14f, -10f), new Vector2(82f, 26f));
+        tarjeta.rol.color = new Color(1f, 0.8f, 0.35f);
+        tarjeta.personaje = TextoTarjeta("Personaje", tarjeta.fondo.transform, 22f,
+            Vector2.zero, new Vector2(14f, 13f), new Vector2(190f, 30f));
+        tarjeta.insigniaEstado = UIFabrica.CrearImagen("InsigniaEstado", tarjeta.fondo.transform, Color.gray);
+        var insignia = tarjeta.insigniaEstado.rectTransform;
+        insignia.anchorMin = insignia.anchorMax = insignia.pivot = new Vector2(1f, 0f);
+        insignia.anchoredPosition = new Vector2(-12f, 12f);
+        insignia.sizeDelta = new Vector2(118f, 30f);
+        tarjeta.estado = UIFabrica.CrearTexto("EstadoListo", insignia, "", 18f);
+        tarjeta.estado.rectTransform.anchorMin = Vector2.zero;
+        tarjeta.estado.rectTransform.anchorMax = Vector2.one;
+        tarjeta.estado.rectTransform.offsetMin = tarjeta.estado.rectTransform.offsetMax = Vector2.zero;
+        return tarjeta;
+    }
+
+    private void ElegirPersonajeOnline(int indice)
+    {
+        if (online == null || online.Busy || online.Starting) return;
+        if (selector != null) selector.SeleccionarPorIndice(indice);
+        else online.SelectCharacter(indice);
+    }
+
+    private void CopiarCodigo()
+    {
+        if (online == null || string.IsNullOrEmpty(online.Code)) return;
+        GUIUtility.systemCopyBuffer = online.Code;
+        copiadoHasta = Time.unscaledTime + 2f;
+        txtBotonCopiar.text = "CÓDIGO COPIADO";
+    }
+
+    private static void ActualizarTarjeta(TarjetaLobby tarjeta, int indice, CoopLobbyState.Participant? participante, ulong localId)
+    {
+        bool ocupada = participante.HasValue;
+        bool local = ocupada && participante.Value.ClientId == localId;
+        bool listo = ocupada && participante.Value.Ready;
+        tarjeta.franjaLocal.gameObject.SetActive(local);
+        tarjeta.fondo.color = local ? new Color(0.11f, 0.17f, 0.21f, 0.98f)
+            : ocupada ? new Color(0.09f, 0.09f, 0.11f, 0.98f) : new Color(0.06f, 0.06f, 0.07f, 0.75f);
+        tarjeta.nombre.text = ocupada ? $"JUGADOR {indice + 1}{(local ? " · TÚ" : "")}" : $"PLAZA {indice + 1}";
+        tarjeta.nombre.color = ocupada ? ConfigInterfaz.Actual.colorTexto : Color.gray;
+        tarjeta.rol.text = ocupada && participante.Value.ClientId == Unity.Netcode.NetworkManager.ServerClientId ? "HOST" : "";
+        tarjeta.personaje.text = ocupada ? LobbyCharacterSelector.Nombres[participante.Value.CharacterIndex] : "Esperando jugador";
+        tarjeta.personaje.color = ocupada ? ConfigInterfaz.Actual.colorTexto : Color.gray;
+        tarjeta.estado.text = !ocupada ? "LIBRE" : listo ? "LISTO" : "NO LISTO";
+        tarjeta.estado.color = listo ? ConfigInterfaz.Actual.colorVictoria : ocupada ? new Color(1f, 0.83f, 0.5f) : Color.gray;
+        tarjeta.insigniaEstado.color = listo ? new Color(0.06f, 0.27f, 0.16f)
+            : ocupada ? new Color(0.24f, 0.17f, 0.08f) : new Color(0.12f, 0.12f, 0.13f);
+    }
+
+    private string RequisitoInicio(int cantidad, int listos)
+    {
+        if (online.Starting) return "Cargando el nivel para todos...";
+        if (online.Busy) return "Esperando a que termine la conexión...";
+        if (!online.HasSession) return "Crea una sala o únete con un código.";
+        if (cantidad < CoopLobbyState.MinPlayers) return "Se necesitan al menos 2 jugadores para iniciar.";
+        if (listos < cantidad) return cantidad - listos == 1
+            ? "Falta 1 jugador por marcar Listo." : $"Faltan {cantidad - listos} jugadores por marcar Listo.";
+        if (!online.IsHost) return "Todos listos. El host puede iniciar la partida.";
+        return online.CanStart ? "Todos listos. Puedes iniciar la partida." : "Esperando la sincronización de jugadores...";
+    }
+
+    private void ActualizarOnline()
+    {
+        if (online == null || txtSala == null) return;
+        bool conectados = online.HasSession;
+        var participantes = online.Participants;
+        int cantidad = participantes.Length;
+        int listos = 0;
+        CoopLobbyState.Participant? jugadorLocal = null;
+        foreach (var jugador in participantes)
+        {
+            if (jugador.Ready) listos++;
+            if (jugador.ClientId == online.LocalClientId) jugadorLocal = jugador;
+        }
+
+        formularioConexion.SetActive(!conectados);
+        invitacion.SetActive(conectados);
+        campoCodigo.interactable = !online.Busy;
+        txtSala.text = !conectados ? "CREA UNA SALA O ÚNETE" : online.IsHost ? "HOST · SALA PRIVADA" : "CONECTADO A LA SALA";
+        if (txtCodigo.text != online.Code) copiadoHasta = 0f;
+        txtCodigo.text = online.Code;
+        btnCopiar.interactable = conectados && !string.IsNullOrEmpty(online.Code);
+        txtBotonCopiar.text = Time.unscaledTime < copiadoHasta ? "CÓDIGO COPIADO" : "COPIAR CÓDIGO";
+        btnCrearSala.interactable = btnUnirse.interactable = !online.Busy;
+        txtContador.text = $"JUGADORES · {cantidad}/{CoopLobbyState.MaxPlayers}";
+        txtResumenListos.text = !conectados ? "Hasta 4 jugadores cooperando"
+            : cantidad == 0 ? "Sincronizando participantes..." : $"{listos}/{cantidad} LISTOS";
+        for (int i = 0; i < tarjetas.Length; i++)
+            ActualizarTarjeta(tarjetas[i], i, i < cantidad ? participantes[i] : (CoopLobbyState.Participant?)null, online.LocalClientId);
+
+        for (int i = 0; i < botonesPersonaje.Length; i++)
+        {
+            botonesPersonaje[i].interactable = !online.Busy && !online.Starting;
+            bordesPersonaje[i].enabled = online.SelectedCharacter == i;
+        }
+        bool confirmando = conectados && (!jugadorLocal.HasValue || jugadorLocal.Value.CharacterIndex != online.SelectedCharacter);
+        txtPersonajeLocal.text = $"{LobbyCharacterSelector.Nombres[online.SelectedCharacter]}\n"
+            + (confirmando ? "Confirmando selección..." : "Cambiar personaje desmarca Listo.");
+        btnListo.gameObject.SetActive(conectados);
+        btnListo.interactable = conectados && jugadorLocal.HasValue && !confirmando && !online.Busy && !online.Starting;
+        txtBotonListo.text = online.LocalReady ? "CANCELAR LISTO" : "MARCAR LISTO";
+        txtBotonListo.color = online.LocalReady ? ConfigInterfaz.Actual.colorVictoria : ConfigInterfaz.Actual.colorTexto;
+        btnComenzar.interactable = online.CanStart;
+        grupoInicioOnline.alpha = online.CanStart ? 1f : 0.45f;
+        grupoInicioOnline.interactable = online.CanStart;
+        txtBotonInicio.text = online.Starting ? "CARGANDO..." : "INICIAR PARTIDA";
+        txtRequisitoInicio.text = RequisitoInicio(cantidad, listos);
+        btnVolver.interactable = !online.Busy;
+        txtConexion.text = online.Starting ? "Preparando el nivel para todos..." : online.Status;
+    }
+
     private void MostrarExpediente(int indice)
     {
         if (indice < 0 || indice >= Expedientes.Length) return;
@@ -201,8 +482,13 @@ public class LobbyInterfaz : MonoBehaviour
 
     private void Update()
     {
+        if (online != null && copiadoHasta > 0f && Time.unscaledTime >= copiadoHasta)
+        {
+            copiadoHasta = 0f;
+            txtBotonCopiar.text = "COPIAR CÓDIGO";
+        }
         Keyboard teclado = Keyboard.current;
-        if (teclado == null || saliendo) return;
+        if (teclado == null || saliendo || UIFabrica.EscribiendoTexto) return;
         if (teclado.enterKey.wasPressedThisFrame || teclado.numpadEnterKey.wasPressedThisFrame) Comenzar();
         else if (teclado.escapeKey.wasPressedThisFrame) Volver();
     }
@@ -210,6 +496,11 @@ public class LobbyInterfaz : MonoBehaviour
     private void Comenzar()
     {
         if (saliendo) return;
+        if (online != null)
+        {
+            if (online.CanStart) _ = online.StartGameAsync();
+            return;
+        }
         saliendo = true;
         if (puente != null) puente.IniciarPartidaLocal();
         else GameEvents.SolicitarCambioEscena("Nivel3_3D");
@@ -218,6 +509,11 @@ public class LobbyInterfaz : MonoBehaviour
     private void Volver()
     {
         if (saliendo) return;
+        if (online != null)
+        {
+            if (!online.Busy) _ = online.ExitToMenuAsync();
+            return;
+        }
         saliendo = true;
         if (puente != null) puente.VolverAlMenu();
         else GameEvents.SolicitarCambioEscena("MenuScene");

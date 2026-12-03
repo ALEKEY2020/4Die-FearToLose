@@ -11,8 +11,9 @@ using Object = UnityEngine.Object;
 
 /// <summary>
 /// Configuración AUTOMÁTICA de la animación de muerte para todos los personajes.
-/// Se ejecuta sola al compilar, al abrir el editor, al volver de Play y al importar
-/// cualquier FBX/Animator dentro de Assets/_Project. Es idempotente: si todo está listo no toca nada.
+/// La ejecución automática es opcional (menú 4Die > Animaciones), desactivada por defecto.
+/// La revisión manual conserva el comportamiento original. Abrir/importar el proyecto
+/// no debe guardar escenas ni reimportar personajes sin una acción explícita.
 ///
 /// 1) Todo FBX "*@Muerte*.fbx" en Assets/_Project/Animations se importa como Humanoid, sin loop
 ///    y con la raíz horneada (sirve para Alberto, Judy, Andrés y cualquier personaje Humanoid nuevo).
@@ -36,6 +37,21 @@ public class ConfigurarAnimacionMuerte : AssetPostprocessor
 
     private static bool programado;
     private static bool ejecutando;
+    private const string ClaveAutomatica = "4Die.Animaciones.ConfiguracionAutomatica";
+
+    [MenuItem("4Die/Animaciones/Configuración automática")]
+    private static void AlternarAutomatica()
+    {
+        EditorPrefs.SetBool(ClaveAutomatica, !EditorPrefs.GetBool(ClaveAutomatica, false));
+        Programar();
+    }
+
+    [MenuItem("4Die/Animaciones/Configuración automática", true)]
+    private static bool MostrarAutomatica()
+    {
+        Menu.SetChecked("4Die/Animaciones/Configuración automática", EditorPrefs.GetBool(ClaveAutomatica, false));
+        return true;
+    }
 
     static ConfigurarAnimacionMuerte()
     {
@@ -48,11 +64,13 @@ public class ConfigurarAnimacionMuerte : AssetPostprocessor
 
     private static void Programar()
     {
+        if (!EditorPrefs.GetBool(ClaveAutomatica, false) || Application.isBatchMode) return;
         if (programado) return;
         programado = true;
         EditorApplication.delayCall += () =>
         {
             programado = false;
+            if (!EditorPrefs.GetBool(ClaveAutomatica, false) || Application.isBatchMode) return;
             Ejecutar(false);
         };
     }
