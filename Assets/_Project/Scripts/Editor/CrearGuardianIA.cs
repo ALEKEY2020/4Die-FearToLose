@@ -59,6 +59,7 @@ public static class CrearGuardianIA
         ia.luzOjos = luz;
 
         Undo.RegisterCreatedObjectUndo(guardian, "Crear Guardián");
+        ConfigurarModeloGuardian.Aplicar(ia); // Cambia la cápsula por el modelo, si está en el proyecto
         Selection.activeGameObject = guardian;
         EditorSceneManager.MarkSceneDirty(guardian.scene);
 

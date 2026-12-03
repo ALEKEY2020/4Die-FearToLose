@@ -109,14 +109,15 @@ public class EstadoPerseguir : EstadoEnemigo
 /// <summary>Se detiene frente al jugador y golpea con una cadencia fija.</summary>
 public class EstadoAtacar : EstadoEnemigo
 {
-    private float temporizador;
+    private float tiempoGolpe;
+    private bool golpeAplicado;
 
     public EstadoAtacar(EnemigoGuardianIA ia) : base(ia) { }
     public override EnemigoGuardianIA.TipoEstado Tipo => EnemigoGuardianIA.TipoEstado.Atacar;
 
     public override void Entrar()
     {
-        temporizador = ia.preparacionAtaque; // Pequeña pausa antes del primer golpe para que sea esquivable
+        EmpezarGolpe();
     }
 
     public override void Actualizar()
@@ -124,11 +125,20 @@ public class EstadoAtacar : EstadoEnemigo
         ia.Detener();
         if (ia.Percepcion.Jugador != null) ia.MirarHacia(ia.Percepcion.Jugador.position);
 
-        temporizador -= Time.deltaTime;
-        if (temporizador <= 0f)
+        tiempoGolpe += Time.deltaTime;
+        if (!golpeAplicado && tiempoGolpe >= ia.preparacionAtaque)
         {
+            golpeAplicado = true;
             ia.GolpearJugador();
-            temporizador = ia.cadenciaAtaque;
         }
+        if (golpeAplicado && tiempoGolpe >= ia.cadenciaAtaque) EmpezarGolpe();
+    }
+
+    /// <summary>Levanta el brazo; el daño llega tras 'preparacionAtaque', así que el golpe se puede esquivar.</summary>
+    private void EmpezarGolpe()
+    {
+        tiempoGolpe = 0f;
+        golpeAplicado = false;
+        ia.IniciarGolpe();
     }
 }

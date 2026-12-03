@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -44,7 +45,8 @@ public class EnemigoGuardianIA : MonoBehaviour
     public float rangoAtaque = 1.6f;
     public float danioAtaque = 15f;
     public float cadenciaAtaque = 1.2f;
-    public float preparacionAtaque = 0.35f;
+    [Tooltip("Segundos desde que empieza el golpe hasta que hace daño. La animación se ajusta a este tiempo.")]
+    public float preparacionAtaque = 0.5f;
 
     [Header("Feedback visual (opcional)")]
     public Light luzOjos;
@@ -57,6 +59,20 @@ public class EnemigoGuardianIA : MonoBehaviour
     public PercepcionEnemigo Percepcion { get; private set; }
     public Vector3 PuntoInvestigacion { get; private set; }
     public List<Vector3> RutaPatrulla { get; } = new List<Vector3>();
+
+    /// <summary>Velocidad horizontal real (m/s). La usa <see cref="AnimadorGuardian"/> para elegir la animación.</summary>
+    public float VelocidadActual
+    {
+        get
+        {
+            Vector3 v = controlador.velocity;
+            v.y = 0f;
+            return v.magnitude;
+        }
+    }
+
+    /// <summary>Se dispara al empezar cada golpe, <see cref="preparacionAtaque"/> segundos antes del daño.</summary>
+    public event Action OnGolpeIniciado;
 
     private CharacterController controlador;
     private GridNavegacion grid;
@@ -241,6 +257,8 @@ public class EnemigoGuardianIA : MonoBehaviour
     }
 
     public void Girar(float grados) => transform.Rotate(0f, grados, 0f);
+
+    public void IniciarGolpe() => OnGolpeIniciado?.Invoke();
 
     public void GolpearJugador()
     {
