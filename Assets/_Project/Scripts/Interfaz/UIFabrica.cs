@@ -13,6 +13,40 @@ public static class UIFabrica
 {
     private static ConfigInterfaz Config => ConfigInterfaz.Actual;
 
+    public static bool EscribiendoTexto => EventSystem.current != null &&
+        EventSystem.current.currentSelectedGameObject != null &&
+        EventSystem.current.currentSelectedGameObject.GetComponentInParent<TMP_InputField>() is TMP_InputField field && field.isFocused;
+
+    /// <summary>Entrada TMP con las mismas fuentes del resto de la interfaz.</summary>
+    public static TMP_InputField CrearEntrada(string nombre, Transform padre, string placeholder)
+    {
+        Image fondo = CrearImagen(nombre, padre, new Color(0.12f, 0.12f, 0.14f, 1f));
+        AsignarAlto(fondo.gameObject, 54f);
+        RectTransform viewport = CrearPantallaCompleta("Viewport", fondo.transform);
+        viewport.offsetMin = new Vector2(12f, 4f);
+        viewport.offsetMax = new Vector2(-12f, -4f);
+        viewport.gameObject.AddComponent<RectMask2D>();
+        TextMeshProUGUI texto = CrearTexto("Texto", viewport, "", 26f);
+        texto.alignment = TextAlignmentOptions.MidlineLeft;
+        texto.textWrappingMode = TextWrappingModes.NoWrap;
+        texto.rectTransform.anchorMin = Vector2.zero;
+        texto.rectTransform.anchorMax = Vector2.one;
+        texto.rectTransform.offsetMin = texto.rectTransform.offsetMax = Vector2.zero;
+        TextMeshProUGUI pista = CrearTexto("Placeholder", viewport, placeholder, 24f, false, Color.gray);
+        pista.rectTransform.anchorMin = Vector2.zero;
+        pista.rectTransform.anchorMax = Vector2.one;
+        pista.rectTransform.offsetMin = pista.rectTransform.offsetMax = Vector2.zero;
+        TMP_InputField campo = fondo.gameObject.AddComponent<TMP_InputField>();
+        campo.targetGraphic = fondo;
+        campo.textViewport = viewport;
+        campo.textComponent = texto;
+        campo.placeholder = pista;
+        campo.characterLimit = 16;
+        campo.lineType = TMP_InputField.LineType.SingleLine;
+        campo.richText = false;
+        return campo;
+    }
+
     public static RectTransform CrearRect(string nombre, Transform padre)
     {
         GameObject go = new GameObject(nombre, typeof(RectTransform));

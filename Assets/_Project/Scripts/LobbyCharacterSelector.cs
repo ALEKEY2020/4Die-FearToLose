@@ -48,7 +48,9 @@ public class LobbyCharacterSelector : MonoBehaviour
 
     private void Start()
     {
-        indiceActual = GameSessionManager.Instance != null
+        indiceActual = FourDie.Multiplayer.CoopSessionMenu.OnlineLobbyEnabled
+            ? FourDie.Multiplayer.CoopSessionMenu.Instance.SelectedCharacter
+            : GameSessionManager.Instance != null
             ? GameSessionManager.Instance.personajeSeleccionadoIndex
             : GameSessionManager.LeerPersonajeGuardado();
 
@@ -169,6 +171,9 @@ public class LobbyCharacterSelector : MonoBehaviour
 
     private void LeerEntrada()
     {
+        if (UIFabrica.EscribiendoTexto) return;
+        if (FourDie.Multiplayer.CoopSessionMenu.OnlineLobbyEnabled &&
+            (FourDie.Multiplayer.CoopSessionMenu.Instance.Busy || FourDie.Multiplayer.CoopSessionMenu.Instance.Starting)) return;
         // Teclado: A/D o flechas
         Keyboard teclado = Keyboard.current;
         if (teclado != null)
@@ -240,9 +245,13 @@ public class LobbyCharacterSelector : MonoBehaviour
 
     public void SeleccionarPorIndice(int indice)
     {
+        if (FourDie.Multiplayer.CoopSessionMenu.OnlineLobbyEnabled &&
+            (FourDie.Multiplayer.CoopSessionMenu.Instance.Busy || FourDie.Multiplayer.CoopSessionMenu.Instance.Starting)) return;
         indiceActual = Mathf.Clamp(indice, 0, personajes3D.Length - 1);
 
-        if (GameSessionManager.Instance != null)
+        if (FourDie.Multiplayer.CoopSessionMenu.OnlineLobbyEnabled)
+            FourDie.Multiplayer.CoopSessionMenu.Instance.SelectCharacter(indiceActual);
+        else if (GameSessionManager.Instance != null)
             GameSessionManager.Instance.SeleccionarPersonaje(indiceActual);
         else
             GameSessionManager.GuardarPersonaje(indiceActual);
