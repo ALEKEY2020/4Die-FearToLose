@@ -32,6 +32,7 @@ public class GridNavegacion : MonoBehaviour
     private int ancho, largo;
     private Vector3 origen;               // Esquina mínima (X, Z) de la rejilla
     private float alturaRayo;
+    private float desnivelMaximo = float.PositiveInfinity;
     private int busquedaActual;           // Sello para no reiniciar todos los nodos en cada búsqueda
     private readonly MonticuloNodos abiertos = new MonticuloNodos();
 
@@ -71,6 +72,13 @@ public class GridNavegacion : MonoBehaviour
     private void Start()
     {
         Construir();
+    }
+
+    internal void AjustarAgenteCooperativo(CharacterController cuerpo)
+    {
+        radioAgente = cuerpo.radius;
+        alturaAgente = cuerpo.height;
+        desnivelMaximo = cuerpo.stepOffset;
     }
 
     // ------------------------------------------------------------------ Construcción
@@ -263,11 +271,12 @@ public class GridNavegacion : MonoBehaviour
                     if (nx < 0 || nz < 0 || nx >= ancho || nz >= largo) continue;
 
                     Nodo vecino = nodos[nx, nz];
-                    if (!vecino.caminable) continue;
+                    if (!PasoValido(actual, vecino)) continue;
 
                     // Diagonal solo si los dos lados están libres (no atravesar esquinas de pared)
                     bool diagonal = dx != 0 && dz != 0;
-                    if (diagonal && (!nodos[actual.x + dx, actual.z].caminable || !nodos[actual.x, actual.z + dz].caminable))
+                    if (diagonal && (!PasoValido(actual, nodos[actual.x + dx, actual.z])
+                        || !PasoValido(actual, nodos[actual.x, actual.z + dz])))
                         continue;
 
                     Preparar(vecino);
@@ -289,6 +298,9 @@ public class GridNavegacion : MonoBehaviour
 
         return null; // No hay camino
     }
+
+    private bool PasoValido(Nodo desde, Nodo hasta)
+        => hasta.caminable && Mathf.Abs(hasta.posicion.y - desde.posicion.y) <= desnivelMaximo;
 
     private void Preparar(Nodo n)
     {

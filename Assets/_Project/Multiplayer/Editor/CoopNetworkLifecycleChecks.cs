@@ -39,6 +39,15 @@ namespace FourDie.Multiplayer.Editor
                 Require(manager.NetworkConfig.Prefabs != null, "Se crea el registro de prefabs");
                 Require(manager.NetworkConfig.NetworkTransport == manager.GetComponent<UnityTransport>(), "El transporte pertenece al gestor");
                 Require(manager.NetworkConfig.PlayerPrefab == null, "El lobby no genera avatares del prototipo");
+                var avatarPrefab = Resources.Load<GameObject>(CoopLevelAvatar.ResourcePath);
+                Require(avatarPrefab != null && manager.NetworkConfig.Prefabs.Contains(avatarPrefab),
+                    "El prefab de etapa 2.1 está registrado antes del arranque");
+                var pickupPrefab = Resources.Load<GameObject>("CoopLevelPickupState");
+                Require(pickupPrefab != null && manager.NetworkConfig.Prefabs.Contains(pickupPrefab),
+                    "El estado de vendajes está registrado antes del arranque");
+                var guardianPrefab = Resources.Load<GameObject>("CoopGuardianState");
+                Require(guardianPrefab != null && manager.NetworkConfig.Prefabs.Contains(guardianPrefab),
+                    "El estado del Guardián está registrado antes del arranque");
                 var config = manager.NetworkConfig;
                 var prefabs = config.Prefabs;
                 var transport = manager.GetComponent<UnityTransport>();
@@ -63,6 +72,8 @@ namespace FourDie.Multiplayer.Editor
                     Require(NetworkManager.Singleton == manager && manager.NetworkConfig == config
                             && manager.NetworkConfig.Prefabs == prefabs && manager.GetComponent<UnityTransport>() == transport,
                         "Reutiliza las mismas referencias después del cierre");
+                    Require(manager.NetworkConfig.Prefabs.Contains(avatarPrefab), "Conserva el registro del avatar sin duplicarlo");
+                    Require(manager.NetworkConfig.Prefabs.Contains(guardianPrefab), "Conserva el registro del Guardián");
                 }
 
                 await (Task)Invoke(service, "CleanupAsync");
@@ -100,6 +111,36 @@ namespace FourDie.Multiplayer.Editor
                     running = false;
                 }
             }
+        }
+
+        [MenuItem("4Die/Multiplayer/Validar aparición en Nivel3 (Play Mode)")]
+        public static void ValidateLevelSpawns()
+        {
+            var coordinator = UnityEngine.Object.FindAnyObjectByType<CoopLevelSpawnCoordinator>();
+            if (!Application.isPlaying || coordinator == null || CoopSessionMenu.Instance == null
+                || !CoopSessionMenu.Instance.Playing)
+            {
+                Debug.LogWarning("[4Die Spawn] Ejecuta esta comprobación tras cargar Nivel3_3D desde el lobby online.");
+                return;
+            }
+            if (CoopSessionMenu.Instance.Starting)
+            {
+                Debug.LogError("[4Die Spawn] Starting debe ser falso cuando el nivel ya está cargado.");
+                return;
+            }
+            if (coordinator.Validate(out string error)) Debug.Log("[4Die Spawn] PASS\n" + coordinator.Diagnostics());
+            else Debug.LogError("[4Die Spawn] FAIL: " + error + "\n" + coordinator.Diagnostics());
+        }
+
+        [MenuItem("4Die/Multiplayer/Validar movimiento y cámaras (Play Mode)")]
+        public static void ValidateMovement()
+        {
+            var coordinator = UnityEngine.Object.FindAnyObjectByType<CoopLevelSpawnCoordinator>();
+            if (!Application.isPlaying || coordinator == null)
+            { Debug.LogWarning("[4Die Movimiento] Carga Nivel3_3D desde el lobby online."); return; }
+            if (coordinator.ValidateMovement(out string error))
+                Debug.Log("[4Die Movimiento] PASS: propietarios, autoridad, cápsulas, cámara, AudioListener y NetworkManager.");
+            else Debug.LogError("[4Die Movimiento] FAIL: " + error);
         }
 
         private static object Invoke(CoopSessionMenu service, string method)

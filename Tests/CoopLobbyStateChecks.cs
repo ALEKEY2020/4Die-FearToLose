@@ -49,5 +49,10 @@ internal static class CoopLobbyStateChecks
             Check(group.CanStart && group.BeginStart(), $"Inicio válido con {count} jugadores y modelos repetidos");
         }
         Console.WriteLine($"PASS: {checks} comprobaciones de las reglas del lobby.");
+        CoopAvatarSpawnChecks.Run();
+        CoopMovementChecks.Run();
+        CoopAnimationChecks.Run();
+        CoopHealthChecks.Run();
+        CoopGuardianChecks.Run();
     }
 }

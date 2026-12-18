@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 /// <summary>
@@ -32,6 +33,7 @@ public class PercepcionEnemigo : MonoBehaviour
     private bool ruidoPendiente;
     private Vector3 posicionRuidoPendiente;
     private readonly RaycastHit[] golpesVision = new RaycastHit[8];
+    internal Predicate<Collider> IgnorarEnVision { private get; set; }
 
     public void Configurar(Transform objetivo)
     {
@@ -67,23 +69,14 @@ public class PercepcionEnemigo : MonoBehaviour
         if (jugador != null)
         {
             DistanciaJugador = Vector3.Distance(transform.position, jugador.position);
-            VeJugador = PuedeVerJugador();
+            VeJugador = PuedeVer(jugador, DistanciaJugador);
             if (VeJugador) UltimaPosicionVista = jugador.position;
 
             // Pasos del jugador: más ruido si corre. Los pasos se oyen a través de las paredes.
-            if (controladorJugador != null)
+            if (PuedeOir(controladorJugador, DistanciaJugador))
             {
-                Vector3 v = controladorJugador.velocity;
-                float velocidad = new Vector2(v.x, v.z).magnitude;
-                if (velocidad > velocidadMinimaRuido)
-                {
-                    float radio = velocidad >= velocidadCorrer ? radioOidoCorriendo : radioOidoCaminando;
-                    if (DistanciaJugador <= radio)
-                    {
-                        OyoRuido = true;
-                        UltimoRuido = jugador.position;
-                    }
-                }
+                OyoRuido = true;
+                UltimoRuido = jugador.position;
             }
         }
 
@@ -95,9 +88,28 @@ public class PercepcionEnemigo : MonoBehaviour
         }
     }
 
-    private bool PuedeVerJugador()
+    internal void PresentarPercepcion(Transform objetivo, bool visible, float distancia, Vector3? ruido)
     {
-        if (DistanciaJugador > radioVision) return false;
+        Configurar(objetivo);
+        VeJugador = visible;
+        DistanciaJugador = distancia;
+        if (visible) UltimaPosicionVista = objetivo.position;
+        OyoRuido = ruido.HasValue;
+        if (ruido.HasValue) UltimoRuido = ruido.Value;
+    }
+
+    internal bool PuedeOir(CharacterController cuerpo, float distancia)
+    {
+        if (cuerpo == null) return false;
+        Vector3 v = cuerpo.velocity;
+        float velocidad = new Vector2(v.x, v.z).magnitude;
+        float radio = velocidad >= velocidadCorrer ? radioOidoCorriendo : radioOidoCaminando;
+        return velocidad > velocidadMinimaRuido && distancia <= radio;
+    }
+
+    internal bool PuedeVer(Transform jugador, float distancia)
+    {
+        if (jugador == null || distancia > radioVision) return false;
 
         Vector3 ojos = transform.position + Vector3.up * alturaOjos;
         Vector3 objetivo = jugador.position + Vector3.up * alturaObjetivo;
@@ -111,20 +123,28 @@ public class PercepcionEnemigo : MonoBehaviour
         // 2) Línea de visión: lo primero que toca el rayo (sin contarse a sí mismo) debe ser el jugador
         int n = Physics.RaycastNonAlloc(ojos, haciaJugador.normalized, golpesVision, haciaJugador.magnitude + 0.5f,
                                         capasBloqueanVision, QueryTriggerInteraction.Ignore);
+        // El modo online puede tener más cápsulas sobre el rayo que el búfer inicial.
+        var golpes = n == golpesVision.Length && IgnorarEnVision != null
+            ? Physics.RaycastAll(ojos, haciaJugador.normalized, haciaJugador.magnitude + 0.5f,
+                capasBloqueanVision, QueryTriggerInteraction.Ignore)
+            : golpesVision;
+        if (golpes != golpesVision) n = golpes.Length;
         float masCercano = float.MaxValue;
         Transform primero = null;
         for (int i = 0; i < n; i++)
         {
-            Transform t = golpesVision[i].transform;
+            Transform t = golpes[i].transform;
             if (t == transform || t.IsChildOf(transform)) continue;
-            if (golpesVision[i].distance < masCercano)
+            if (IgnorarEnVision != null && IgnorarEnVision(golpes[i].collider)) continue;
+            if (golpes[i].distance < masCercano)
             {
-                masCercano = golpesVision[i].distance;
+                masCercano = golpes[i].distance;
                 primero = t;
             }
         }
         return primero != null && (primero == jugador || primero.IsChildOf(jugador));
     }
+
 
     private void OnDrawGizmosSelected()
     {

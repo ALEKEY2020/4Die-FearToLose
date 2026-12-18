@@ -63,9 +63,15 @@ def main():
     version, location = sdk_lines[-1].split(" ", 1)
     sdk = Path(location.strip("[]")) / version
     compiler = sdk / "Roslyn/bincore/csc.dll"
-    runtime_sources = list((ROOT / "Assets/_Project/Multiplayer/Runtime").glob("*.cs"))
+    # Tras integrar otra rama, los .csproj pueden no incluir los scripts nuevos
+    # hasta abrir Unity. _Project no tiene asmdefs: separar por carpetas Editor
+    # permite comprobar también esos scripts sin regenerar archivos del proyecto.
+    project_sources = list((ROOT / "Assets/_Project").rglob("*.cs"))
+    runtime_sources = [p for p in project_sources
+                       if "Editor" not in p.relative_to(ROOT / "Assets").parts]
     compile_project(dotnet, compiler, "Assembly-CSharp.csproj", OUTPUT / "Assembly-CSharp.dll", runtime_sources)
-    editor_sources = list((ROOT / "Assets/_Project/Multiplayer/Editor").glob("*.cs"))
+    editor_sources = [p for p in project_sources
+                      if "Editor" in p.relative_to(ROOT / "Assets").parts]
     compile_project(dotnet, compiler, "Assembly-CSharp-Editor.csproj", OUTPUT / "Assembly-CSharp-Editor.dll", editor_sources)
 
     packs = sdk.parent.parent / "packs/Microsoft.NETCore.App.Ref"
@@ -74,7 +80,15 @@ def main():
     checks = OUTPUT / "LobbyChecks.dll"
     args = ["/nologo", "/target:exe", "/langversion:9.0", "/nostdlib+", "/out:" + str(checks)]
     args += ["/reference:" + str(p) for p in framework.glob("*.dll")]
-    args += [str(ROOT / "Assets/_Project/Multiplayer/Runtime/CoopLobbyState.cs"), str(ROOT / "Tests/CoopLobbyStateChecks.cs")]
+    args += [str(ROOT / p) for p in (
+        "Assets/_Project/Multiplayer/Runtime/CoopLobbyState.cs",
+        "Assets/_Project/Multiplayer/Runtime/CoopAvatarSpawnRules.cs",
+        "Assets/_Project/Multiplayer/Runtime/CoopMovementRules.cs",
+        "Assets/_Project/Multiplayer/Runtime/CoopAnimationRules.cs",
+        "Assets/_Project/Multiplayer/Runtime/CoopHealthRules.cs",
+        "Assets/_Project/Multiplayer/Runtime/CoopGuardianRules.cs",
+        "Tests/CoopLobbyStateChecks.cs", "Tests/CoopAvatarSpawnChecks.cs", "Tests/CoopMovementChecks.cs",
+        "Tests/CoopAnimationChecks.cs", "Tests/CoopHealthChecks.cs", "Tests/CoopGuardianChecks.cs")]
     response = OUTPUT / "LobbyChecks.rsp"
     response.write_text("\n".join('"' + a + '"' for a in args), encoding="utf-8")
     run([dotnet, str(compiler), "@" + str(response)])

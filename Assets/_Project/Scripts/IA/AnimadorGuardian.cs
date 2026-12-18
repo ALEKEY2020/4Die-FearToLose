@@ -49,15 +49,21 @@ public class AnimadorGuardian : MonoBehaviour
     }
 
     private void Update()
+        => MostrarMovimiento(ia.VelocidadActual, ia.EstadoActual == EnemigoGuardianIA.TipoEstado.Atacar);
+
+    internal void MostrarMovimiento(float velocidad, bool atacando)
     {
-        if (Time.deltaTime <= 0f) return; // En pausa el Animator también está detenido
-        animator.SetFloat(Velocidad, ia.VelocidadActual, suavizado, Time.deltaTime);
-        animator.SetBool(Atacando, ia.EstadoActual == EnemigoGuardianIA.TipoEstado.Atacar);
+        if (animator == null || Time.deltaTime <= 0f) return;
+        animator.SetFloat(Velocidad, velocidad, suavizado, Time.deltaTime);
+        animator.SetBool(Atacando, atacando);
     }
 
-    private void AlIniciarGolpe()
+    private void AlIniciarGolpe() => MostrarGolpe(ia.preparacionAtaque);
+
+    internal void MostrarGolpe(float preparacion)
     {
-        animator.SetFloat(RitmoAtaque, segundoImpacto / Mathf.Max(0.05f, ia.preparacionAtaque));
+        if (animator == null) return;
+        animator.SetFloat(RitmoAtaque, segundoImpacto / Mathf.Max(0.05f, preparacion));
         animator.SetBool(Atacando, true);
         animator.SetTrigger(Atacar);
     }

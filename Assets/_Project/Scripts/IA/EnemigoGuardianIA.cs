@@ -22,6 +22,14 @@ using UnityEngine;
 public class EnemigoGuardianIA : MonoBehaviour
 {
     public enum TipoEstado { Patrullar, Investigar, Perseguir, Atacar }
+    internal interface IContextoGuardian
+    {
+        bool Simulando { get; }
+        bool Sensar(PercepcionEnemigo sensor);
+        void AplicarGolpe(Transform objetivo, float danio, float alcance);
+        void RutaInaccesible(Transform objetivo);
+        bool IgnorarEnVision(Collider collider);
+    }
 
     [Header("Movimiento")]
     public float velocidadPatrulla = 1.8f;
@@ -77,6 +85,10 @@ public class EnemigoGuardianIA : MonoBehaviour
     private CharacterController controlador;
     private GridNavegacion grid;
     private Laberinto3DController jugador;
+    private IContextoGuardian contexto;
+    private float tiempoBloqueado;
+    private float tiempoSinProgreso;
+    private bool rutaInterrumpida;
 
     private Dictionary<TipoEstado, EstadoEnemigo> estados;
     private EstadoEnemigo estadoActual;
@@ -106,7 +118,8 @@ public class EnemigoGuardianIA : MonoBehaviour
 
     private void Start()
     {
-        grid = GridNavegacion.Instancia != null ? GridNavegacion.Instancia : FindAnyObjectByType<GridNavegacion>();
+        if (contexto == null)
+            grid = GridNavegacion.Instancia != null ? GridNavegacion.Instancia : FindAnyObjectByType<GridNavegacion>();
         if (grid == null)
         {
             Debug.LogWarning("[4Die IA] No hay GridNavegacion en la escena; se crea una automáticamente.");
@@ -118,20 +131,51 @@ public class EnemigoGuardianIA : MonoBehaviour
             grid.Construir();
         }
 
-        jugador = FindAnyObjectByType<Laberinto3DController>();
-        Percepcion.Configurar(jugador != null ? jugador.transform : null);
-        if (jugador == null) Debug.LogWarning("[4Die IA] El Guardián no encontró al jugador (Laberinto3DController).");
+        if (contexto == null)
+        {
+            jugador = FindAnyObjectByType<Laberinto3DController>();
+            Percepcion.Configurar(jugador != null ? jugador.transform : null);
+            if (jugador == null) Debug.LogWarning("[4Die IA] El Guardián no encontró al jugador (Laberinto3DController).");
+        }
 
         PrepararRutaPatrulla();
         CambiarEstado(TipoEstado.Patrullar);
     }
 
+    internal void ConfigurarCooperativo(GridNavegacion navegacion, IContextoGuardian autoridad)
+    {
+        grid = navegacion;
+        contexto = autoridad;
+        Percepcion.IgnorarEnVision = autoridad.IgnorarEnVision;
+    }
+
     private void Update()
     {
+        if (contexto != null && !contexto.Simulando) return;
         movimientoFrame = Vector3.zero;
 
-        Percepcion.Sensar();     // SENSAR
-        Pensar();                // PENSAR
+        bool jugadorActivo;
+        if (contexto == null)
+        {
+            Percepcion.Sensar();
+            jugadorActivo = jugador != null && jugador.EstaActivo;
+        }
+        else
+        {
+            Transform anterior = Percepcion.Jugador;
+            jugadorActivo = contexto.Sensar(Percepcion);
+            if (!ReferenceEquals(anterior, Percepcion.Jugador))
+            {
+                camino = null;
+                rutaInterrumpida = false;
+                tiempoBloqueado = 0f;
+                tiempoSinProgreso = 0f;
+                // Reinicia la preparación al cambiar de objetivo. Un golpe pendiente no cambia de receptor.
+                if (Percepcion.Jugador == null) CambiarEstado(TipoEstado.Patrullar);
+                else if (EstadoActual == TipoEstado.Atacar) CambiarEstado(TipoEstado.Perseguir);
+            }
+        }
+        Pensar(jugadorActivo);   // PENSAR
         estadoActual.Actualizar(); // ACTUAR
 
         AplicarMovimiento();
@@ -139,9 +183,8 @@ public class EnemigoGuardianIA : MonoBehaviour
 
     // ------------------------------------------------------------------ PENSAR (tabla de transiciones)
 
-    private void Pensar()
+    private void Pensar(bool jugadorActivo)
     {
-        bool jugadorActivo = jugador != null && jugador.EstaActivo;
         if (!jugadorActivo)
         {
             if (EstadoActual != TipoEstado.Patrullar) CambiarEstado(TipoEstado.Patrullar);
@@ -187,18 +230,20 @@ public class EnemigoGuardianIA : MonoBehaviour
 
         estadoActual?.Salir();
         estadoActual = estados[nuevo];
+        tiempoBloqueado = tiempoSinProgreso = 0f;
+        rutaInterrumpida = false;
         camino = null; // Cada estado planifica su propio camino
         estadoActual.Entrar();
 
-        ActualizarLuz();
+        ActualizarLuz(nuevo);
         Debug.Log($"[4Die IA] {name} → {nuevo}");
         GameEvents.NotificarEstadoEnemigo(name, nuevo.ToString());
     }
 
-    private void ActualizarLuz()
+    internal void ActualizarLuz(TipoEstado estado)
     {
         if (luzOjos == null) return;
-        switch (EstadoActual)
+        switch (estado)
         {
             case TipoEstado.Patrullar: luzOjos.color = colorPatrulla; break;
             case TipoEstado.Investigar: luzOjos.color = colorInvestigar; break;
@@ -211,6 +256,12 @@ public class EnemigoGuardianIA : MonoBehaviour
     /// <summary>Avanza por el camino A* hacia el destino. Devuelve true al llegar (o si no hay camino).</summary>
     public bool SeguirCamino(Vector3 destino, float velocidad)
     {
+        if (rutaInterrumpida)
+        {
+            rutaInterrumpida = false;
+            camino = null;
+            return true;
+        }
         tiempoReplanificar -= Time.deltaTime;
         bool destinoCambio = (destino - destinoPlanificado).sqrMagnitude > 0.5f;
         bool caminoTerminado = camino != null && indiceCamino >= camino.Count;
@@ -222,7 +273,12 @@ public class EnemigoGuardianIA : MonoBehaviour
             destinoPlanificado = destino;
             indiceCamino = 0;
             tiempoReplanificar = intervaloReplanificar;
-            if (camino == null) return true; // Inalcanzable: se da por terminado para no quedarse atascado
+            if (camino == null)
+            {
+                if (contexto != null && EstadoActual == TipoEstado.Perseguir)
+                    contexto.RutaInaccesible(Percepcion.Jugador);
+                return true;
+            }
         }
 
         if (camino == null) return true;
@@ -242,6 +298,8 @@ public class EnemigoGuardianIA : MonoBehaviour
             }
             indiceCamino++;
         }
+        if (contexto != null && EstadoActual == TipoEstado.Perseguir)
+            contexto.RutaInaccesible(Percepcion.Jugador);
         return true;
     }
 
@@ -262,6 +320,12 @@ public class EnemigoGuardianIA : MonoBehaviour
 
     public void GolpearJugador()
     {
+        if (contexto != null)
+        {
+            if (contexto.Simulando && Percepcion.VeJugador)
+                contexto.AplicarGolpe(Percepcion.Jugador, danioAtaque, rangoAtaque * 1.3f);
+            return;
+        }
         if (jugador == null || !jugador.EstaActivo) return;
         if (Percepcion.DistanciaJugador > rangoAtaque * 1.3f) return;
         jugador.RecibirDanio(danioAtaque, "EL GUARDIÁN");
@@ -274,7 +338,26 @@ public class EnemigoGuardianIA : MonoBehaviour
 
         Vector3 total = movimientoFrame;
         total.y = velocidadVertical;
-        controlador.Move(total * Time.deltaTime);
+        Vector3 antes = transform.position;
+        var contacto = controlador.Move(total * Time.deltaTime);
+        if (contexto == null) return;
+        // Si un obstáculo vivo obstruye la ruta, volver a planificar desde la posición real.
+        float avance = Vector3.Dot(transform.position - antes, movimientoFrame.normalized);
+        bool bloqueado = (contacto & CollisionFlags.Sides) != 0 && movimientoFrame.sqrMagnitude > 0f
+            && avance < movimientoFrame.magnitude * Time.deltaTime * 0.1f;
+        tiempoBloqueado = bloqueado ? tiempoBloqueado + Time.deltaTime : 0f;
+        tiempoSinProgreso = bloqueado ? tiempoSinProgreso + Time.deltaTime : 0f;
+        if (tiempoBloqueado >= intervaloReplanificar)
+        {
+            camino = null;
+            tiempoBloqueado = 0f;
+        }
+        if (tiempoSinProgreso >= intervaloReplanificar * 3f)
+        {
+            if (EstadoActual == TipoEstado.Perseguir) contexto.RutaInaccesible(Percepcion.Jugador);
+            else rutaInterrumpida = true;
+            tiempoSinProgreso = 0f;
+        }
     }
 
     // ------------------------------------------------------------------ Patrulla

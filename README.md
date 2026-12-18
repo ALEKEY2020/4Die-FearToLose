@@ -2,8 +2,13 @@
 
 La primera etapa online integra el menú y lobby originales con **Sessions, Relay y Netcode
 for GameObjects**, para 2–4 participantes con selección de personaje y estado Listo.
-El modo individual conserva su recorrido. La transición online llega a una vista de
-comprobación en `Nivel3_3D`; su gameplay cooperativo queda para la siguiente etapa.
+El modo individual conserva su recorrido. Los avatares online de `Nivel3_3D` se mueven
+y saltan con autoridad del Host y cada participante tiene su cámara local.
+Los avatares pueden cruzarse entre sí y siguen colisionando con el laberinto.
+La etapa 2.4 sincroniza locomoción, salto, caída y aterrizaje de Alberto, Judy y Andrés.
+La etapa 2.5 añade salud por avatar, daño de cristales y zonas tóxicas, y vendajes
+compartidos. La etapa 2.6 incorpora al Guardián original con IA y daño resueltos
+en el Host. Editor y ejecutable deben usar el protocolo 6.
 Consulta [la guía de implementación y pruebas](GUIA_MULTIJUGADOR_4DIE.md).
 
 **4Die: Fear to Lose** es un proyecto de videojuego competitivo diseñado para 4 jugadores, donde la rivalidad directa. la tensión constante y las traiciones entre amigos son los pilares de la experiencia. 

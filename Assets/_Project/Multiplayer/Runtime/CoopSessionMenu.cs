@@ -23,7 +23,7 @@ namespace FourDie.Multiplayer
     {
         private const string CommandMessage = "4Die.Lobby.Command.v1";
         private const string StateMessage = "4Die.Lobby.State.v1";
-        private const ushort ProtocolVersion = 1;
+        private const ushort ProtocolVersion = 6; // Etapa 2.6: estado y transformación del Guardián.
         public static CoopSessionMenu Instance { get; private set; }
         // Permanece verdadero durante el cierre de objetos al salir de la aplicación:
         // OnDestroy no debe habilitar un autoguardado individual desde la vista online.
@@ -34,6 +34,8 @@ namespace FourDie.Multiplayer
         public bool IsHost => session != null && session.IsHost && manager != null && manager.IsHost;
         public bool Starting { get; private set; }
         public bool LevelReady { get; private set; }
+        public bool Playing => HasSession && LevelReady;
+        internal NetworkManager Network => manager;
         public int SelectedCharacter { get; private set; } = GameSessionManager.PersonajePorDefecto;
         public string Status { get; private set; } = "Crea una sala o introduce un código de invitación.";
         public string Code => session?.Code ?? "";
@@ -137,10 +139,13 @@ namespace FourDie.Multiplayer
             if (manager.ConnectionApprovalCallback != null)
                 throw new InvalidOperationException("El NetworkManager ya tiene otro validador de conexiones.");
             ownsNetwork = true;
-            manager.NetworkConfig.PlayerPrefab = null; // Etapa 1: lobby/carga, sin avatares de red.
+            manager.NetworkConfig.PlayerPrefab = null; // Aparición manual después de la carga completa.
             manager.NetworkConfig.EnableSceneManagement = true;
             manager.NetworkConfig.ConnectionApproval = true;
             manager.NetworkConfig.ProtocolVersion = ProtocolVersion;
+            CoopLevelAvatar.RegisterPrefab(manager);
+            CoopLevelPickupState.RegisterPrefab(manager);
+            CoopGuardianState.RegisterPrefab(manager);
             manager.ConnectionApprovalCallback = ApproveConnection;
             manager.OnServerStarted += AttachMessaging;
             manager.OnClientStarted += AttachMessaging;
@@ -153,7 +158,7 @@ namespace FourDie.Multiplayer
         private void ApproveConnection(NetworkManager.ConnectionApprovalRequest request,
             NetworkManager.ConnectionApprovalResponse response)
         {
-            response.Approved = !closing && !Starting && serverLobby != null
+            response.Approved = !closing && !Starting && !Playing && serverLobby != null
                                 && manager.ConnectedClientsIds.Count < CoopLobbyState.MaxPlayers;
             response.CreatePlayerObject = false;
             response.Pending = false;
@@ -235,7 +240,7 @@ namespace FourDie.Multiplayer
 
         public void SelectCharacter(int index)
         {
-            if (Busy || Starting || !CoopLobbyState.ValidCharacter(index)) return;
+            if (Busy || Starting || Playing || !CoopLobbyState.ValidCharacter(index)) return;
             SelectedCharacter = index;
             if (HasSession) SendCommand(1, index);
             Notify();
@@ -243,7 +248,7 @@ namespace FourDie.Multiplayer
 
         public void ToggleReady()
         {
-            if (Busy || Starting || !HasSession) return;
+            if (Busy || Starting || Playing || !HasSession) return;
             SendCommand(2, LocalReady ? 0 : 1);
         }
 
@@ -307,7 +312,7 @@ namespace FourDie.Multiplayer
 
         private void ApplyCommand(ulong sender, byte command, int value)
         {
-            if (closing || !manager.ConnectedClientsIds.Contains(sender) || Starting) return;
+            if (closing || !manager.ConnectedClientsIds.Contains(sender) || Starting || Playing) return;
             bool valid = command == 1 ? serverLobby.Select(sender, value)
                 : command == 2 && (value == 0 || value == 1) && serverLobby.SetReady(sender, value == 1);
             if (valid) BroadcastState();
@@ -355,7 +360,7 @@ namespace FourDie.Multiplayer
             // La confirmación de sincronización de escena y los mensajes del lobby pueden
             // llegar por canales distintos. Reenviar la selección si el primer snapshot
             // aún contiene el modelo por defecto asignado durante la conexión.
-            if (!starting && HasSession && players.Any(p => p.ClientId == LocalClientId && p.CharacterIndex != SelectedCharacter))
+            if (!starting && !loaded && HasSession && players.Any(p => p.ClientId == LocalClientId && p.CharacterIndex != SelectedCharacter))
                 SendCommand(1, SelectedCharacter);
             Notify();
         }
@@ -411,11 +416,18 @@ namespace FourDie.Multiplayer
                     pendingDisconnect = "Un participante no completó la carga del nivel. Vuelve a crear la sala.";
                 else
                 {
+                    Starting = false;
                     LevelReady = true;
-                    Status = "Todos cargaron Nivel3_3D. Etapa 1 completada.";
+                    Status = "Nivel3_3D cargado. Etapa 2.2: movimiento y cámaras online.";
                     BroadcastState();
                 }
             }
+        }
+
+        internal void AbortLevelSpawn(string reason)
+        {
+            if (!closing && manager != null && manager.IsServer)
+                pendingDisconnect = "No se pudo preparar la aparición: " + reason;
         }
 
         public async Task LeaveAsync()
@@ -512,7 +524,10 @@ namespace FourDie.Multiplayer
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
             if (onlineLobby && scene.name == "Nivel3_3D")
+            {
+                if (scene.GetRootGameObjects().Any(root => root.GetComponent<CoopStageOnePreview>() != null)) return;
                 new GameObject("[CoopStageOnePreview]").AddComponent<CoopStageOnePreview>().Initialize(scene, this);
+            }
             if (scene.name == "MenuScene" && !HasSession)
             {
                 onlineLobby = false;
